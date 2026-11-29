@@ -18,7 +18,9 @@
                       (its scripts are also on GitHub, B8_Asset_Pipeline; its out\, blends\ and vendor\ are only
                       here) and work\ (the hair trials not yet installed). (library\ is a link to art\source\,
                       skipped: /XJ)
-    - plugins\rays_space_sim\unreal\   the Unreal project: its own repository plus its Content (minus Unreal's caches)
+    - plugins\rays_space_sim\unreal\   the Unreal project (minus Unreal's caches). Its code is in the plugin's repository;
+                            its binary assets (Content, SourceAssets, Art, Brand) are in no repository since
+                            2026-11-29 (no Git LFS, the owner's choice), so this copy is their only other one
     - plugins\city_builder\unity\   City Builder's Unity project, minus what Unity and the art build make again
     - tools\, handoff\, docs\, brand\, every game's journal\ and every other file in the folder
 
@@ -115,9 +117,10 @@ if ($left -and [int]$left.Groups[2].Value -gt 0) {
 }
 
 # what GitHub doesn't have yet, in each repository here
-# (every repository on this PC, 2026-11-19: the hub, the art pipeline and each game's own)
+# (every repository on this PC, 2026-11-29: the hub, the art pipeline and each game's own; RaysSpaceSim's Unreal
+# project is part of the plugin's repository since 2026-11-29)
 foreach ($repo in @($Source, "$Source\art\pipeline", "$Source\plugins\bacon_world", "$Source\plugins\tears_of_babylon",
-                    "$Source\plugins\city_builder", "$Source\plugins\rays_space_sim", "$Source\plugins\rays_space_sim\unreal")) {
+                    "$Source\plugins\city_builder", "$Source\plugins\rays_space_sim")) {
   if (-not (Test-Path "$repo\.git")) { continue }
   Push-Location $repo
   try {

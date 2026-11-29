@@ -7,7 +7,7 @@ says what is waiting on these steps. Last revised 2026-11-19.
 
 ## 0. Commit what is there
 
-There are seven repositories. Run `git status` in each one before a build changes anything:
+There are six repositories. Run `git status` in each one before a build changes anything:
 
 | Repository | Folder |
 |---|---|
@@ -15,8 +15,7 @@ There are seven repositories. Run `git status` in each one before a build change
 | art pipeline | `C:\Bacon8\art\pipeline` |
 | Bacon World | `C:\Bacon8\plugins\bacon_world` |
 | Tears of Babylon | `C:\Bacon8\plugins\tears_of_babylon` (no Git LFS since 2026-11-22: the built art is not stored, `build.cmd` makes it) |
-| RaysSpaceSim (scripts, k8s) | `C:\Bacon8\plugins\rays_space_sim` |
-| RaysSpaceSim (Unreal project) | `C:\Bacon8\plugins\rays_space_sim\unreal` (Git LFS) |
+| RaysSpaceSim (scripts, k8s and the Unreal project in `unreal\`) | `C:\Bacon8\plugins\rays_space_sim` (one repository since 2026-11-29, no Git LFS: the Unreal binary assets are not stored, the nightly backup keeps them) |
 | City Builder (the plugin `city_builder`) | `C:\Bacon8\plugins\city_builder` |
 
 The owner commits. The art pipeline is the one that matters most: it has no commit since 2026-11-14, and `hair\`

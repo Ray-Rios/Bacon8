@@ -237,6 +237,7 @@ fork can delete the ones it doesn't want; `README.md` lists what removing each c
 | 2026-11-19 | **City Planner is called City Builder** wherever a player sees it: the Unity project (`productName`), the hub's game card, pages and admin menu, the drive folder new drawings go into. The code, the plugin slug `city_planner`, its tables and its repository keep the old name (§5). **And the disk layout review** (`handoff/CLAUDE_CODE_PROMPT_2026-11-19_cleanup_and_update.md`): the owner takes all of its proposals; `art/models` for masters first (`art/README.md`). |
 | 2026-11-19 | **City Builder is rewritten as a building tour** (the owner: "the whole game needs to be re-written"): pick or import a blueprint (pictures and PDFs first), it is built in 3D, and you walk through it as your own character in third person, first person, a PC VR headset and on a Quest, all four in the first playable version; the city simulation is dropped; the samples are a licence-checked public-domain / CC0 set plus the owner's own plans. | The first version was a city simulation with the character nowhere in it. `plugins/city_planner/CITY_BUILDER.md` §1, §3 and §6 have the design, the technical choices (URP, OpenXR, UI Toolkit, PDFium) and the phases. |
 | 2026-11-21 | **City Planner is City Builder in code too**, stored names included (the owner renamed the folder and the repository): Elixir `CityBuilder*`, slug `city_builder` (`previous_slugs: ["city_planner"]`: old links answer 301), tables `city_builder_*` and the game row by `20261121120000_rename_city_planner_to_city_builder`, the plugin state and saved card by `20261121120100`; C# namespaces and assemblies `CityBuilder.*`; the art build writes to `plugins/city_builder/unity`. Supersedes the 2026-11-19 row's "the code, the slug, its tables and its repository keep the old name". | Owner: "I've renamed city_planner folder and github repo to city_builder ... make sure city_planner is properly renamed everywhere". With only the folder renamed, plugin discovery (`lib/<folder>/plugin.ex`) skipped the plugin. |
+| 2026-11-29 | **No Git LFS anywhere; RaysSpaceSim is one repository.** The plugin and its Unreal project are one repository, `Ray-Rios/Rays_Space_Sim`, started fresh (one commit); the old `raysspacesim-plugin` and `RaysSpaceSim` (Git LFS) keep the history. Unreal's binary assets (`.uasset`, `.umap`, source art, audio, textures) are not committed at all (`unreal/.gitignore`); `scripts/backup.ps1` is their only other copy. Tears of Babylon's repository was recreated without its old LFS history (one commit; the old history is in `D:\Backups\archive\2026-11-29`). Supersedes the 2026-10-29 row's "its own nested git". | Owner: not pushing LFS files to GitHub, relying on backups for them. |
 
 ---
 
@@ -331,8 +332,9 @@ config/runtime.exs         all deploy-time configuration via env vars
 **Not part of the hub:** any plugin folder other than `plugins/bacon_world`, `plugins/bacon_store`, `plugins/chat_channels` and `plugins/feedback` (gitignored; a
 private plugin is its own repository). RaysSpaceSim's deploy and build scripts, k8s manifests,
 code map, mix task and admin pages are in its private plugin (2026-10-16), and so is the Unreal
-project itself: `plugins/rays_space_sim/unreal/` is a second, nested git repository (2026-10-29).
-The plugin's `.gitignore` and the root `.dockerignore` (`plugins/*/unreal`) keep it out of both.
+project itself: `plugins/rays_space_sim/unreal/`, part of the plugin's repository since 2026-11-29 (a nested
+one from 2026-10-29), with its binary assets in no repository. The root `.dockerignore` (`plugins/*/unreal`) keeps it
+out of the web image.
 
 **What on disk is kept and what is disposable (2026-11-19 cleanup; the owner asked for one).** Kept: the repositories
 (hub, `art/pipeline`, each plugin, `plugins/rays_space_sim/unreal`), `art/source`, `backups/` (the nightly database
