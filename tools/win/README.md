@@ -46,7 +46,7 @@ These point at `tools\win\`: `B8_ccjs`, `B8_checks`, `B8_cleanup`, `B8_cleanup_s
 (each runs the launcher of the same name; `B8_ccjs` = `cc_js.cmd`, `B8_hairshots` = `hair_shots.cmd`).
 `B8_checks` and `B8_hairshots` are the ones in use. Run one with `schtasks /run /tn B8_hubtests`.
 To re-point: `schtasks /change /tn "\B8_x" /tr "conhost.exe --headless cmd.exe /c C:\Bacon8\tools\win\x.cmd"`.
-Other tasks: "Bacon8 backup" (03:10, `scripts\backup.ps1 -Destination D:\Backups`).
+Other tasks: "Bacon8 backup" (03:10, `scripts\backup.ps1 -Destination E:\Backups`).
 
 **Dangling (their one-off launchers went to `_to_delete\2026-11-19\tmp` on 2026-11-19):** `B8V2Uw`, `B8_after_v1`,
 `B8_all_garments`, `B8_build_run`, `B8_chest_test`, `B8_commit_pipe`, `B8_crease`, `B8_disk_full`, `B8_disk_scan2`,

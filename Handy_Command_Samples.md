@@ -164,7 +164,7 @@ scripts/sync-uploads-to-k8s.sh --replace-production-uploads   # the opposite: re
 ### Backups
 
 ```bash
-powershell -ExecutionPolicy Bypass -File scripts/backup.ps1 -Destination D:\Backups   # everything git does not hold
+powershell -ExecutionPolicy Bypass -File scripts/backup.ps1 -Destination E:\Backups   # everything git does not hold
 scripts/postgres-ops.sh backup | list | clean        # dumps in ./backups (clean keeps the newest 10)
 ```
 

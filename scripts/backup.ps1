@@ -38,11 +38,11 @@
   a good backup. A second pass then checks that nothing was left behind.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File C:\Bacon8\scripts\backup.ps1 -Destination D:\Backups
+  powershell -ExecutionPolicy Bypass -File C:\Bacon8\scripts\backup.ps1 -Destination E:\Backups
 
 .EXAMPLE
   # every night at 3:10 (run once, in an administrator PowerShell)
-  schtasks /Create /SC DAILY /ST 03:10 /TN "Bacon8 backup" /TR "powershell -ExecutionPolicy Bypass -File C:\Bacon8\scripts\backup.ps1 -Destination D:\Backups"
+  schtasks /Create /SC DAILY /ST 03:10 /TN "Bacon8 backup" /TR "powershell -ExecutionPolicy Bypass -File C:\Bacon8\scripts\backup.ps1 -Destination E:\Backups"
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Destination,
