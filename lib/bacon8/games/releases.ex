@@ -17,6 +17,7 @@ defmodule Bacon8.Games.Releases do
   """
 
   import Ecto.Query
+  require Logger
   alias Bacon8.GamesRepo
   alias Bacon8.Games.GameRelease
 
@@ -139,6 +140,76 @@ defmodule Bacon8.Games.Releases do
             {:error, changeset} -> GamesRepo.rollback(changeset)
           end
         end)
+        |> tap(fn
+          {:ok, _} -> Task.start(fn -> prune() end)
+          _ -> :ok
+        end)
+    end
+  end
+
+  @keep_others 2
+  @young_blob_s 6 * 3600
+
+  @doc """
+  Forgets old releases and deletes the files only they used (2026-11-29, the owner, on C: filling up: "after each
+  publish or deploy, keep the live build plus two" - "Yes, I want that"). The store had kept every client since
+  2026-10-14, 30 GB inside Docker's disk. Per game it keeps the live release and the `keep_others` newest others (to
+  roll back to); every blob that no kept release names is deleted, unless it was stored in the last six hours (a
+  publish whose files are uploaded but not recorded yet). Runs after every successful publish; by hand:
+  `bin/bacon8 rpc "Bacon8.Games.Releases.prune()"`. Returns `{releases_deleted, blobs_deleted, bytes_freed}`.
+  """
+  def prune(keep_others \\ @keep_others) do
+    rels = GamesRepo.all(from(r in GameRelease, order_by: [desc: r.inserted_at]))
+
+    keep =
+      rels
+      |> Enum.group_by(& &1.game_id)
+      |> Enum.flat_map(fn {_game, rs} ->
+        {live, others} = Enum.split_with(rs, & &1.is_live)
+        live ++ Enum.take(others, keep_others)
+      end)
+
+    keep_ids = MapSet.new(keep, & &1.id)
+    keep_shas = keep |> Enum.flat_map(&release_shas/1) |> MapSet.new()
+    old_ids = for r <- rels, not MapSet.member?(keep_ids, r.id), do: r.id
+
+    {releases, _} =
+      if old_ids == [],
+        do: {0, nil},
+        else: GamesRepo.delete_all(from(r in GameRelease, where: r.id in ^old_ids))
+
+    young = System.os_time(:second) - @young_blob_s
+
+    {blobs, bytes} =
+      case File.ls(blob_dir()) do
+        {:ok, names} ->
+          Enum.reduce(names, {0, 0}, fn name, {c, b} = acc ->
+            path = Path.join(blob_dir(), name)
+
+            with false <- MapSet.member?(keep_shas, name),
+                 {:ok, %File.Stat{mtime: m, size: s}} when m < young <- File.stat(path, time: :posix),
+                 :ok <- File.rm(path) do
+              {c + 1, b + s}
+            else
+              _ -> acc
+            end
+          end)
+
+        _ ->
+          {0, 0}
+      end
+
+    Logger.info("Releases.prune: #{releases} old release(s), #{blobs} file(s), #{div(bytes, 1_000_000)} MB removed")
+    {releases, blobs, bytes}
+  end
+
+  defp release_shas(%GameRelease{manifest: manifest}) do
+    m = manifest || %{}
+    files = Enum.map(m["files"] || [], & &1["sha256"])
+
+    case (m["launcher"] || %{})["sha256"] do
+      nil -> files
+      sha -> [sha | files]
     end
   end
 
