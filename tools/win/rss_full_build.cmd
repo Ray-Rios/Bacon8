@@ -16,3 +16,5 @@ call "%UE%\Engine\Build\BatchFiles\Build.bat" RSSEditor Win64 Development -Proje
 set RC=%errorlevel%
 echo EXIT %RC% %time% >> %LOG%
 if "%RC%"=="0" (echo RSS full build: DONE, OK - reopen the editor %time% > C:\Bacon8\tmp\RSS_BUILD_STATUS.txt) else (echo RSS full build: FAILED %RC% - see tmp\rss_full_build.log %time% > C:\Bacon8\tmp\RSS_BUILD_STATUS.txt)
+rem "rss_full_build.cmd reopen": start the editor again on the project after a good build
+if "%RC%"=="0" if /I "%~1"=="reopen" start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%U%\RaysSpaceSim.uproject"
