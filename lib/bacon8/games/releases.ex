@@ -147,6 +147,8 @@ defmodule Bacon8.Games.Releases do
     end
   end
 
+  def publish(_game_id, _params), do: {:error, "build_id and files are required."}
+
   @keep_others 2
   @young_blob_s 6 * 3600
 
@@ -212,8 +214,6 @@ defmodule Bacon8.Games.Releases do
       sha -> [sha | files]
     end
   end
-
-  def publish(_game_id, _params), do: {:error, "build_id and files are required."}
 
   @doc "Make an older release live again (rollback)."
   def set_live(game_id, build_id) do
