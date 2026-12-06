@@ -11,3 +11,8 @@ export { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 export { MeshoptSimplifier } from "meshoptimizer/meshopt_simplifier.module.js";
 // A neutral studio light for PBR materials (metal looks black without an environment).
 export { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+// GPU-compressed textures (KTX2, Basis Universal): the World models' web copies (2026-12-05, art/pipeline/gltf/
+// web_world.mjs). loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(...).detectSupport(renderer)).
+export { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
+// A physical (Preetham) sky dome: Bacon World's daytime sky and the light it casts (sky-system.ts, 2026-12-05).
+export { Sky } from "three/examples/jsm/objects/Sky.js";

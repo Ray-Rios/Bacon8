@@ -13,7 +13,7 @@ defmodule Bacon8.Building.Catalogue do
   @props ~w(Amphora Anvil ArcheryTarget Banner Barrel BarrelSide BarrelWater Basket Bed Bedroll Bench Book
             Bookshelf Bottle Boulder BoulderGranite Bowl Brazier Bucket Bush BushFlowers Cabinet Campfire
             Candelabra Candle Cart Cauldron Chair Chest ClayPot CoinPile Crate CrateSmall CrateStack
-            CrystalsBlue CrystalsGreen CrystalsPurple Desk FishingFish FoodBread FoodCheese FoodMeat
+            CrystalsBlue CrystalsGreen CrystalsPurple Desk DryBranches Fern FishingFish FoodBread FoodCheese FoodMeat
             FoodPumpkin Forge GemPile Goblet GrassTuft Haystack Jug Key LampPost LanternProp Lever Log
             LogCluster LogHollow LootBag MarketStall Mug Mushrooms OreDarkVein PebblesScatter PlateFood
             PotionBlue PotionGreen PotionRed PressurePlate Rock1 Rock2 Rock3 RockGraniteCluster RockMossy
@@ -48,7 +48,8 @@ defmodule Bacon8.Building.Catalogue do
           Wall_Wood_Door Wall_Wood_Gable Wall_Wood_Half Wall_Wood_Plank_H Wall_Wood_Rough Wall_Wood_Window
           Window_Arrow_Slit Window_Circular_Glass Window_Double_Pane Window_Glass Window_Leaded_Glass
           Window_Square_Small Window_Stained_Glass_Ornate Window_Standard_Glass)
-  @plants ~w(Bush BushFlowers GrassTuft Mushrooms Stump StumpHollow StumpMossy Log LogHollow LogCluster
+  # (2026-12-05, the realism overhaul: every tree and plant a real scan; Fern and DryBranches new with them)
+  @plants ~w(Bush BushFlowers Fern DryBranches GrassTuft Mushrooms Stump StumpHollow StumpMossy Log LogHollow LogCluster
              TreeBirch TreeBlossom TreeDead TreeEnchanted TreeOak TreePine TreeWillow SaplingBirch
              SaplingOak SaplingPine Haystack)
   @rocks ~w(Boulder BoulderGranite Rock1 Rock2 Rock3 RockGraniteCluster RockMossy RockMossyCluster
