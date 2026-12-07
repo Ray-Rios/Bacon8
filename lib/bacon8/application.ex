@@ -27,6 +27,9 @@ defmodule Bacon8.Application do
       Bacon8.LogBuffer,
       Bacon8.Repo,
       Bacon8.GamesRepo,
+      # The building tables (placements' live HP, zones' revisions): owned here, before the plugins and
+      # requests that use them, not by whichever request first asked (Bacon8.Building.Tables, 2026-12-06)
+      Bacon8.Building.Tables,
       pubsub_child,
       Bacon8Web.Presence,
       {Finch, name: Bacon8.Finch},

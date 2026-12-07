@@ -23,6 +23,14 @@ defmodule Bacon8Web.Plugs.ModelsGuardTest do
     refute run("/models/Humans/b8_jiggle.json", root).halted
   end
 
+  test "the KTX2 transcoder gets through, and no other script", %{root: root} do
+    refute run("/models/vendor/basis/basis_transcoder.js", root).halted
+    refute run("/models/vendor/basis/basis_transcoder.wasm", root).halted
+    assert run("/models/vendor/basis/other.js", root).status == 404
+    assert run("/models/Humans/basis_transcoder.js", root).status == 404
+    assert run("/models/vendor/basis/basis_transcoder.wasm.gz", root).status == 404
+  end
+
   test "a .gz older than its file isn't used", %{root: root} do
     glb = Path.join(root, "Humans/Male.glb")
     File.write!(glb, "new")

@@ -511,6 +511,25 @@ Each of these has already cost a build, an outage, or a security hole.
     goes through the same hand-off; never `put_session(:user_id, ...)` from a value a request
     supplied. Tests: `test/bacon8_web/controllers/auth_controller_test.exs`.
 
+21. **A named ETS table belongs to a process that lives as long as the application.** A table dies
+    with the process that made it. `Bacon8.Building.ensure_tables/0` made `:bacon8_building_hp` and
+    `:bacon8_building_rev` in whichever process asked first, often a request's: a Tears of Babylon
+    damage POST made them and took them with it a moment later, and the next caller found them gone
+    between its check and its read (29 `ArgumentError`s in `Building.damage/5` in one evening's log,
+    every placement's live HP forgotten each time). Since 2026-12-07 `Bacon8.Building.Tables`, a
+    GenServer started in the application's tree before the plugins, makes and owns them; the lazy
+    `ensure_tables/0` stays for the tests. Make a new shared table the same way (as
+    `Bacon8.GameStatus` does its cache).
+22. **A game's LiveView never hands `assigns` whole to a function in `render/1`.** LiveView can't see
+    which assigns such a call reads, so it re-renders it on every change and sends the result again,
+    changed or not; the browser then rebuilds the LiveView's HTML and morph-patches the page. Bacon
+    World's `data-ui-state={scene_state(assigns)}` did that on every `world_position_update` (14 a
+    second while walking, each assigning timestamps) and every presence message: ~22 ms of main thread
+    each (the page is 1.2 MB of HTML: terrain, catalog and assets JSON in the scene's attributes), 25 fps
+    walking instead of 60 (2026-12-07, BACON_WORLD.md §2). Pass the assigns themselves
+    (`scene_state(@world_mode?, @current_character_payload, ...)`). Admin and editor pages still do it in
+    places (`creatures(assigns)`, `status(assigns)`, `can_edit?(assigns)`); harmless at their rate.
+
 ---
 
 ## 7. User storage and the file explorer

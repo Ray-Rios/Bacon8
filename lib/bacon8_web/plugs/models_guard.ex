@@ -22,12 +22,17 @@ defmodule Bacon8Web.Plugs.ModelsGuard do
   # 2026-11-14: refused here, Bacon World had no springs)
   @runtime ~w(.gltf .glb .bin .fbx .obj .mtl .png .jpg .jpeg .webp .ktx2 .tga .json)
 
+  # three.js's Basis Universal transcoder, which the KTX2 textures need (Bacon World's ktx2.ts, 2026-12-05). These two
+  # files by name, not .js and .wasm in general: the volume is no place to serve scripts from. Refused until 2026-12-06,
+  # so on the live site no KTX2 texture could be decoded and the World models came up white.
+  @transcoder [["vendor", "basis", "basis_transcoder.js"], ["vendor", "basis", "basis_transcoder.wasm"]]
+
   def init(opts), do: Keyword.get(opts, :root)
 
   def call(%Plug.Conn{path_info: ["models" | rest]} = conn, root) when rest != [] do
     ext = rest |> List.last() |> Path.extname() |> String.downcase()
 
-    if ext in @runtime do
+    if ext in @runtime or rest in @transcoder do
       skip_stale_gzip(conn, root, rest)
     else
       conn |> send_resp(404, "Not Found") |> halt()
