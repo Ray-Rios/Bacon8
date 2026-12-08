@@ -20,7 +20,7 @@ defmodule Bacon8.Building.Catalogue do
             RockMossyCluster RopeCoil Rug Sack SackPile SaplingBirch SaplingOak SaplingPine Scarecrow Scroll
             SignHanging Signpost Skull Statue SteppingStones Stool Stump StumpHollow StumpMossy Table
             TableRound Tent Throne Tombstone TorchSconce TrainingDummy TreeBirch TreeBlossom TreeDead
-            TreeEnchanted TreeOak TreePine TreeWillow Waystone WeaponRack Well Wheelbarrow Woodpile
+            TreeEnchanted TreeOak TreePine Waystone WeaponRack Well Wheelbarrow Woodpile
             Workbench)
   @kit ~w(Arch_Brick Arch_Passageway_Stone Arch_Ruined_Stone Arch_Stone Arch_Stone_Ornate Arch_Wood_Rough
           Beam_Wood Chimney_Stone Door_Barn_Sliding Door_Cathedral_Arched Door_Gate_Double_Wood Door_Gate_Iron_Ornate
@@ -48,9 +48,11 @@ defmodule Bacon8.Building.Catalogue do
           Wall_Wood_Door Wall_Wood_Gable Wall_Wood_Half Wall_Wood_Plank_H Wall_Wood_Rough Wall_Wood_Window
           Window_Arrow_Slit Window_Circular_Glass Window_Double_Pane Window_Glass Window_Leaded_Glass
           Window_Square_Small Window_Stained_Glass_Ornate Window_Standard_Glass)
-  # (2026-12-05, the realism overhaul: every tree and plant a real scan; Fern and DryBranches new with them)
+  # (2026-12-05, the realism overhaul: every tree and plant a real scan; Fern and DryBranches new with them; the willow
+  # gone 2026-12-07, the owner: "remove willow trees" - the placed ones became birches, games_repo migration
+  # 20261208000000)
   @plants ~w(Bush BushFlowers Fern DryBranches GrassTuft Mushrooms Stump StumpHollow StumpMossy Log LogHollow LogCluster
-             TreeBirch TreeBlossom TreeDead TreeEnchanted TreeOak TreePine TreeWillow SaplingBirch
+             TreeBirch TreeBlossom TreeDead TreeEnchanted TreeOak TreePine SaplingBirch
              SaplingOak SaplingPine Haystack)
   @rocks ~w(Boulder BoulderGranite Rock1 Rock2 Rock3 RockGraniteCluster RockMossy RockMossyCluster
             OreDarkVein CrystalsBlue CrystalsPurple CrystalsGreen PebblesScatter SteppingStones)
