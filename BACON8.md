@@ -712,6 +712,10 @@ Ordered roughly by how much it hurts.
 
 ## 14. Development workflow
 
+- **No handoff files** (the owner, 2026-12-07: "Why are you making Handoff documents to yourself? Keep the project
+  documents up-to-date, that's all you should worry about"). A session ends with this file and each game's .md
+  (BACON_WORLD.md, RAYSSPACESIM.md, TEARS_OF_BABYLON.md, CITY_BUILDER.md) saying what was done and what is next, and the
+  claude.ai Project's copies of them refreshed. The `handoff/` folder's files were deleted that day (the owner's word).
 - **Elixir 1.19.** If you don't have it locally, compile in Docker without touching the
   host tree (deps and build in throwaway volumes):
 
