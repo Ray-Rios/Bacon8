@@ -36,7 +36,7 @@ No secrets here (the test database's `POSTGRES_PASSWORD=postgres` is a throwaway
 | `cleanup.cmd` | empties `_to_delete`, RaysSpaceSim staged builds, prunes ALL unused Docker images (not while `deploy-game.sh` runs: its new server image is unused until rolled out); keeps `Intermediate\Build\Linux` since 2026-11-22 (the server's compiled engine: two hours to rebuild) | `cleanup.log` |
 | `cleanup_space.cmd`, `disk_scan.cmd` (+ `.py`) | disk space cleanup / report (the report also covers the engine, Docker's and Claude's virtual disks, Zen; 2026-11-22) | `cleanup_space.log`; `tmp\disk.txt` and a dated copy `tmp\disk_<date>_<time>.txt` to compare runs |
 | `admin_space.cmd` | run as administrator: shrinks Docker's disk, sets the page file | console |
-| `gtest.cmd` | **stale**: the 11-12 garment test; its output folder in `art\work\daz_female` is gone | `gtest.log` |
+| `disk_audit.py` | (2026-12-12) every folder of a drive sized to a depth, links skipped, as JSON: `python tools\win\disk_audit.py "C:\\" 6 <out.json>` (4.5 min for C:) | the JSON |
 
 ## Scheduled tasks (Task Scheduler, all `conhost.exe --headless cmd.exe /c <launcher>`)
 
@@ -48,7 +48,7 @@ These point at `tools\win\`: `B8_ccjs`, `B8_checks`, `B8_cleanup`, `B8_cleanup_s
 To re-point: `schtasks /change /tn "\B8_x" /tr "conhost.exe --headless cmd.exe /c C:\Bacon8\tools\win\x.cmd"`.
 Other tasks: "Bacon8 backup" (03:10, `scripts\backup.ps1 -Destination E:\Backups`).
 
-**Dangling (their one-off launchers went to `_to_delete\2026-11-19\tmp` on 2026-11-19):** `B8V2Uw`, `B8_after_v1`,
+**Dangling: unregistered 2026-12-12** (with `B8_gtest`; their launchers were gone). They were: `B8V2Uw`, `B8_after_v1`,
 `B8_all_garments`, `B8_build_run`, `B8_chest_test`, `B8_commit_pipe`, `B8_crease`, `B8_disk_full`, `B8_disk_scan2`,
 `B8_fast_check`, `B8_godot_jiggle_trace`, `B8_g_then_b`, `B8_paragon_out`, `B8_ready_blend`, `B8_tw_test`,
 `B8_v1_garments`, `B8_v2_fast`, `B8_v2_rebuild`. Unregister them: `schtasks /delete /tn "\B8_x" /f`.
