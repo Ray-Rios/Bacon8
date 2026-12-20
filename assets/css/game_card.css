@@ -18,9 +18,8 @@
   inset: 0;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  -webkit-backface-visibility: hidden;
-  -moz-backface-visibility: hidden;
-  backface-visibility: hidden;
+  /* No backface-visibility here (only on the faces): once this turns, Chrome on phones took its whole inside for a
+     back and let no tap reach the Play button, so a tap on Play turned the card back (2026-12-20). */
   transition: transform 0.85s cubic-bezier(0.2, 0.75, 0.25, 1), filter 0.4s ease;
   border-radius: inherit;
 }
