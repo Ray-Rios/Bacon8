@@ -414,6 +414,9 @@ defmodule Bacon8.Plugins do
   @doc "Path prefixes whose raw request body installed plugins need kept."
   def raw_body_paths, do: collect(installed(), :raw_body_paths, [])
 
+  @doc "Files under /models that only their plugin may hand out (installed plugins': one switched off doesn't make them public)."
+  def private_models, do: collect(installed(), :private_models, [])
+
   defp collect(mods, fun, args) do
     Enum.flat_map(mods, fn mod ->
       case call(mod, fun, args) do

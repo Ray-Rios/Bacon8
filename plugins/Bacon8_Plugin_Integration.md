@@ -363,6 +363,7 @@ All callbacks are optional except the four set by `use Bacon8.Plugin` (`slug`, `
 | `retains_user_data?/1` | boolean | True if you keep records that must outlive an account (orders, a ledger): the hub then anonymises instead of deleting |
 | `storage_refs/0` | blob SHA-256 list | Files you store outside the drive that its garbage collector must keep |
 | `raw_body_paths/0` | path prefixes | Paths whose raw request body you need (signed webhooks) |
+| `private_models/0` | paths under `priv/static/models`, a folder ending in `/` | Models `/models` must refuse, because you hand them out another way (a licence that forbids plain downloads). Holds while you are installed, active or not |
 | `hub_event/1` | `:ok` | Hub events (below) |
 | `on_activate/0`, `on_deactivate/0` | `:ok` / `{:error, term}` | Run once when an admin toggles you; may refuse |
 | `previous_slugs/0` | slugs | Old slugs whose links redirect (301) after a rename |

@@ -1,6 +1,6 @@
 // Bacon World's asset cache (a service worker at /sw-game.js, registered by the game page).
 //
-// What it keeps: the game's models (/models/...), its sounds (/audio/...) and fonts, in the
+// What it keeps: the game's models (/models/..., and the packed ones, still packed), its sounds (/audio/...) and fonts, in the
 // browser's CacheStorage, so a reload or a second visit reads them from disk.
 //
 // How (rewritten 2026-11-01; the first version never reached production, see BACON_WORLD.md):
@@ -17,7 +17,9 @@ const CACHE_NAME = 'bacon-world-assets-v2';
 const REVALIDATE_MS = 60 * 60 * 1000;
 const STAMP = 'x-bw-cached-at';
 
-const CACHE_PATTERNS = [/^\/models\//, /^\/audio\//, /^\/fonts\//];
+const CACHE_PATTERNS = [/^\/models\//, /^\/games\/bacon_world\/pack\//, /^\/audio\//, /^\/fonts\//];
+// kept as plain files until they came packed (BaconWorld.ModelPack): not kept any longer
+const NO_LONGER_PLAIN = /^\/models\/Humans\/(Female_v2\.glb|Garments\/Female_v2\/)/;
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -34,6 +36,8 @@ self.addEventListener('activate', (event) => {
             .map((key) => caches.delete(key))
         )
       )
+      .then(() => caches.open(CACHE_NAME))
+      .then((cache) => cache.keys().then((kept) => Promise.all(kept.filter((r) => NO_LONGER_PLAIN.test(new URL(r.url).pathname)).map((r) => cache.delete(r)))))
       .then(() => self.clients.claim())
   );
 });

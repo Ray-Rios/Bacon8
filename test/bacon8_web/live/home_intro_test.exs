@@ -41,6 +41,18 @@ defmodule Bacon8Web.HomeIntroTest do
     assert html =~ "/images/intro/pierced-720.webp"
   end
 
+  test "/games links to the credits once that page is published" do
+    me = person("member")
+    page = Bacon8.Content.get_page_by_slug("credits")
+    {:ok, page} = if page, do: Bacon8.Content.update_page(page, %{"is_published" => false}), else: Bacon8.Content.create_page(%{"title" => "Credits", "slug" => "credits", "content" => "<p>x</p>"})
+    {:ok, _view, html} = live(signed_in(me), "/games")
+    refute html =~ ~s(href="/pages/credits")
+
+    {:ok, _} = Bacon8.Content.update_page(page, %{"is_published" => true})
+    {:ok, _view, html} = live(signed_in(me), "/games")
+    assert html =~ ~s(href="/pages/credits")
+  end
+
   test "a member is sent to the games" do
     assert {:error, {:live_redirect, %{to: "/games"}}} = live(signed_in(person("member")), "/")
   end

@@ -18,7 +18,8 @@ defmodule Bacon8Web.GamesLive do
       Phoenix.PubSub.subscribe(Bacon8.PubSub, Bacon8.GameCards.topic())
     end
 
-    {:ok, socket |> assign(page_title: "Games") |> load()}
+    credits = Bacon8.Content.get_page_by_slug("credits")
+    {:ok, socket |> assign(page_title: "Games", credits?: credits != nil and credits.is_published) |> load()}
   end
 
   # The games (and their cards' plugin slugs, which aren't always the game slug).
@@ -70,6 +71,11 @@ defmodule Bacon8Web.GamesLive do
           <%= if @current_user.role == "admin" do %>
             Activate one on <.link navigate={~p"/admin/plugins"} class="text-blue-400 hover:underline">Plugins</.link>.
           <% end %>
+        </p>
+
+        <%!-- the people whose work the games use (some of it asks for its credit) --%>
+        <p :if={@credits?} class="mt-12 text-sm text-gray-500">
+          <.link navigate={~p"/pages/credits"} class="hover:text-gray-300 hover:underline">Credits</.link>
         </p>
       </div>
     </div>

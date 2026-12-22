@@ -15,6 +15,9 @@ defmodule Bacon8Web.Plugs.ModelsGuard do
   file would then win over the new one, so when the `.gz` is older than the file
   this plug drops the request's `accept-encoding` and the plain file goes out.
   Option `:root` is the folder `/models` serves.
+
+  A plugin can keep some of its models to itself (`c:Bacon8.Plugin.private_models/0`): those answer 404 too.
+  They are compared decoded, as `Plug.Static` reads the path, so `Female%5Fv2.glb` is refused with `Female_v2.glb`.
   """
   import Plug.Conn
 
@@ -32,7 +35,7 @@ defmodule Bacon8Web.Plugs.ModelsGuard do
   def call(%Plug.Conn{path_info: ["models" | rest]} = conn, root) when rest != [] do
     ext = rest |> List.last() |> Path.extname() |> String.downcase()
 
-    if ext in @runtime or rest in @transcoder do
+    if (ext in @runtime or rest in @transcoder) and not private?(rest) do
       skip_stale_gzip(conn, root, rest)
     else
       conn |> send_resp(404, "Not Found") |> halt()
@@ -40,6 +43,17 @@ defmodule Bacon8Web.Plugs.ModelsGuard do
   end
 
   def call(conn, _root), do: conn
+
+  defp private?(rest) do
+    path = rest |> Enum.map(&URI.decode/1) |> Enum.join("/")
+
+    Enum.any?(Bacon8.Plugins.private_models(), fn private ->
+      if String.ends_with?(private, "/"), do: String.starts_with?(path, private), else: path == private
+    end)
+  rescue
+    # a path that doesn't decode is no file of ours
+    ArgumentError -> true
+  end
 
   defp skip_stale_gzip(conn, nil, _rest), do: conn
 

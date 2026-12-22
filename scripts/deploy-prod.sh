@@ -319,6 +319,11 @@ print_status "Namespaces ready"
 
 echo "🔨 Building production Docker image with BuildKit..."
 
+# what the last builds left behind, so this one reuses its space (each deploy used to make Docker's disk file on C: grow)
+bash scripts/docker-tidy.sh || true
+# the live image stays as bacon8:previous (to go back: docs/UPDATING.md §6)
+docker tag bacon8:prod bacon8:previous 2>/dev/null || true
+
 # Use multi-stage Dockerfile for faster builds
 docker build --no-cache -f Dockerfile.multistage -t "bacon8:prod" --progress=plain --build-arg "MIX_ENV=prod" .
 print_status "Production image built: bacon8:prod"
@@ -670,6 +675,9 @@ if kubectl get pods -n bacon8 -l app=bacon8-web --field-selector=status.phase=Ru
     
     kill $PF_PID 2>/dev/null || true
 fi
+
+echo "🧹 Removing what the build left behind..."
+bash scripts/docker-tidy.sh || true
 
 
 cat << 'ASCIIART'

@@ -31,7 +31,8 @@ It writes every game's copy (`art/pipeline/README.md`).
   Bacon World's browser checks: `tools\win\checks.cmd`; its TypeScript tests: `tools\win\cc_js.cmd`.
 - **Libraries**: `mix hex.audit` (in the test container) and `npm audit` in `assets` list the ones with published security holes. Update
   with `mix deps.update <names>`, then run the whole suite. Worth doing every month: the site is public.
-- **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree, backs up both databases first.
+- **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree, backs up both databases first, and clears
+  what the build leaves in Docker (§7).
 - **(owner)** `scripts/sync-models-to-k8s.sh`: after `priv/static/models` changed.
 
 ## 3. Tears of Babylon (Godot 4.7.2)
@@ -48,13 +49,15 @@ It writes every game's copy (`art/pipeline/README.md`).
 
 ## 5. City Builder (Unity)
 
-`scripts\build.cmd`, then `scripts\publish_release.py` (CITY_BUILDER.md §4). It uses the PC's Unity Personal licence.
+`scripts\build.cmd`, then `scripts\check_build.cmd` and a look at its pictures, then `scripts\publish_release.py` (CITY_BUILDER.md §4). It uses the PC's Unity Personal licence.
 
 ## 6. What is kept of old releases
 
-One previous release besides the live one: launcher builds on the hub, and the server images of Tears of Babylon and RaysSpaceSim
-(`KEEP_OTHERS` in each `deploy-game.sh`). Rolling back:
+One previous release besides the live one: the hub's image (`bacon8:previous`), launcher builds on the hub, and the server images of
+Tears of Babylon and RaysSpaceSim (`KEEP_OTHERS` in each `deploy-game.sh`). Rolling back:
 
+- The hub: `docker tag bacon8:previous bacon8:prod`, then `kubectl -n bacon8 rollout restart deployment/bacon8-web`. Only when the
+  release brought no database migration.
 - RaysSpaceSim's server: `./deploy-game.sh --set <tag>`.
 - Tears of Babylon's: the previous tag in `TOB_ZONE_IMAGE` in the hub's prod configmap, then restart the hub.
 - A client: "Make live" on the release in admin.
@@ -65,11 +68,13 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 
 | What grows | How to get it back |
 |---|---|
-| Docker's virtual disk: it never shrinks by itself, even after a prune | `docker image prune -f` and `docker builder prune -f`, then **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
-| `plugins\tears_of_babylon\build` after a release | Delete it once published; the next release makes it again |
+| Docker's disk file (`docker_data.vhdx`): every build writes gigabytes into it | The deploy scripts run `scripts/docker-tidy.sh` before and after a build: it removes what nothing uses and tells the file which of its space is free, so the next build reuses it. Run it by hand after other Docker work |
+| The same file never gets smaller by itself | After removing something big: **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
+| `plugins\tears_of_babylon\build` and `plugins\city_builder\build` after a release | Delete it once published; the next release makes it again |
 | `art\snapshots`: copies of masters before a change | Move to `F:\Bacon8_archive\snapshots` once the change has been seen in every game |
 | Unreal's `Intermediate` folders: the engine's about 60 GB, the game's about 30 GB | Regenerable, but the next build is hours. Keep the game's `Intermediate\Build\Linux` |
 | WSL crash dumps, `%TEMP%\wsl-crashes` | Delete |
+| Visual Studio's updater: a 170 MB folder in `%TEMP%` every three hours, and its waiting updates (4 GB) | Delete the folders with eight-letter names; stop it with Visual Studio's "Automatically download updates" off (Options, Environment, Product Updates) |
 | `_to_delete` | **(owner)** `tools\win\cleanup.cmd`; read its `MANIFEST.txt` first, the deletion is permanent |
 
 **Never** `docker system prune --volumes` or `docker volume prune` (the volumes are the live databases and uploads), and never move

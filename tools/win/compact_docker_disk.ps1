@@ -1,5 +1,6 @@
-# Shrink Docker Desktop's disk image (docker_data.vhdx) after a prune (2026-12-03).
-# Docker frees space INSIDE the image; Windows only gets it back when the image is compacted.
+# Shrink Docker Desktop's disk image (docker_data.vhdx) and give the space back to Windows.
+# Docker frees space INSIDE the image; Windows only gets it back when the image is compacted. The deploy scripts keep it from
+# growing (scripts/docker-tidy.sh), so this is for after something big has been removed.
 #
 #   Right-click PowerShell > Run as administrator, then:
 #   powershell -ExecutionPolicy Bypass -File C:\Bacon8\tools\win\compact_docker_disk.ps1
@@ -14,6 +15,13 @@ $vhd = "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx"
 if (-not (Test-Path $vhd)) { $vhd = "C:\Users\error\AppData\Local\Docker\wsl\disk\docker_data.vhdx" }
 function GB($p) { [math]::Round((Get-Item $p).Length / 1GB, 1) }
 Write-Host "Before: $(GB $vhd) GB"
+
+# what nothing uses any more goes first, and the image is told which of its space is free (else there is little to compact)
+$ErrorActionPreference = "Continue"
+docker image prune -f | Select-Object -Last 1
+docker builder prune -f --max-used-space 4gb | Select-Object -Last 1
+docker run --rm --privileged --pid=host alpine:3.22 nsenter -t 1 -m -- fstrim -v /var/lib
+$ErrorActionPreference = "Stop"
 
 Write-Host "Stopping Docker Desktop..."
 Get-Process "Docker Desktop","com.docker.backend","com.docker.build" -ErrorAction SilentlyContinue | Stop-Process -Force

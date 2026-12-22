@@ -111,7 +111,7 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 | Games tables can't reference `users` (another database); every query is scoped by the authenticated user id. | §3. |
 | Building pieces, placements, item/creature/zone definitions and the 100-slot bank are hub services every game shares (`Bacon8.Building`, `GameContent`, `GameBank`). Bacon World's Studio edits its own rows of the same tables. | One catalogue, one set of rules. |
 | Each download game has its own page in code (`Bacon8Web.Components.GamePage`): pitch, pictures, requirements, and the live build's size. Browser games open the game. | A CMS page can't show whether a build is live. |
-| Deployments and client releases keep the live build and one previous one (`Releases.@keep_others`, each `deploy-game.sh`'s `KEEP_OTHERS`). | Disk; each build is gigabytes. |
+| Deployments and client releases keep the live build and one previous one (`Releases.@keep_others`, each `deploy-game.sh`'s `KEEP_OTHERS`, `bacon8:previous`), and every deploy script clears Docker before and after (`scripts/docker-tidy.sh`). | Disk; each build is gigabytes, and Docker's file on C: only grows. |
 | Both launchers ask where the game goes, show where it is, and can move it. | |
 
 ### Rules shared by every game ("change one, change all")
@@ -353,7 +353,9 @@ Each of these has already cost a build, an outage, or a security hole.
 17. **`/models` serves runtime formats only.** `ModelsGuard` answers 404 for anything that
     isn't a format a 3D client loads (`.gltf`, `.glb`, `.bin`, `.fbx`, textures...). The
     volume also holds `.blend` scenes and `.zip` downloads, which many asset licences do
-    not allow redistributing. Keep the guard directly before that `Plug.Static`.
+    not allow redistributing. Keep the guard directly before that `Plug.Static`. It also refuses
+    what an installed plugin names in `private_models/0` (Bacon World's newer female body, whose
+    licence forbids a plain download); the plugin hands those out itself.
 
 18. **A page must notice a deploy itself.** LiveView reconnects an open tab to new code but keeps
     the old JavaScript, so every root LiveView mounts `Bacon8Web.StaticReload` (through

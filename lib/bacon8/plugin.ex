@@ -110,6 +110,13 @@ defmodule Bacon8.Plugin do
   @callback raw_body_paths() :: [String.t()]
 
   @doc """
+  Files on the models volume that `/models` must refuse (`Bacon8Web.Plugs.ModelsGuard`), because the
+  plugin hands them out itself: a model whose licence doesn't allow a plain download. Paths under
+  `/models`, e.g. `"Humans/Body.glb"`; one ending in `/` is a whole folder.
+  """
+  @callback private_models() :: [String.t()]
+
+  @doc """
   Actions for /admin/api-toolbox while active: maps with `:id`, `:name`,
   `:category`, `:category_label`, `:method`, `:path`, `:description`, `:fields`
   and `:run`, a 2-arity function `(params, admin) -> {:ok, map} | {:error,
@@ -241,6 +248,8 @@ defmodule Bacon8.Plugin do
       @impl true
       def raw_body_paths, do: []
       @impl true
+      def private_models, do: []
+      @impl true
       def admin_tools, do: []
       @impl true
       def admin_dashboard, do: %{}
@@ -265,7 +274,7 @@ defmodule Bacon8.Plugin do
 
       defoverridable game: 0, routes: 0, previous_slugs: 0, mount: 0, requires: 0, children: 0,
                      retains_user_data?: 1, storage_refs: 0, nav_links: 1, profile_tabs: 1,
-                     raw_body_paths: 0, admin_tools: 0, admin_dashboard: 0, admin_nav: 0, desktop_apps: 1,
+                     raw_body_paths: 0, private_models: 0, admin_tools: 0, admin_dashboard: 0, admin_nav: 0, desktop_apps: 1,
                      entitlement_kinds: 0, game_stats: 0, on_activate: 0, on_deactivate: 0, hub_event: 1,
                      moderation_subject: 2, moderation_remove: 2
     end

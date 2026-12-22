@@ -31,6 +31,19 @@ defmodule Bacon8Web.Plugs.ModelsGuardTest do
     assert run("/models/vendor/basis/basis_transcoder.wasm.gz", root).status == 404
   end
 
+  # Bacon World's newer female body: her licence doesn't allow a plain download (c:Bacon8.Plugin.private_models/0).
+  test "a plugin's private models are refused, however the address is written", %{root: root} do
+    for private <- Bacon8.Plugins.private_models() do
+      path = if String.ends_with?(private, "/"), do: private <> "any_piece.glb", else: private
+
+      for written <- [path, String.replace(path, "_", "%5F"), String.replace(path, "e", "%65"), String.replace(path, "/", "//")] do
+        assert run("/models/" <> written, root).status == 404, written
+      end
+    end
+
+    refute run("/models/Humans/Female_v2_other.glb", root).halted
+  end
+
   test "a .gz older than its file isn't used", %{root: root} do
     glb = Path.join(root, "Humans/Male.glb")
     File.write!(glb, "new")
