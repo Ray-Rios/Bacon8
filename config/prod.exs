@@ -125,6 +125,6 @@ config :bacon8, :enable_redis,
 # Logger - ensure we see errors in production
 # ----------------------------
 config :logger, level: :info
-config :logger, :console,
+config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id, :user_id]

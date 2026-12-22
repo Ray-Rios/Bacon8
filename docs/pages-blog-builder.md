@@ -23,17 +23,13 @@ pages (terms, privacy, refunds, copyright, contact, credits, gems) are seeded by
 placeholders, and the credits page is edited by migrations (textures, MakeHuman), so **the JSON shape is a contract**
 other code writes to. Do not change it without a migration.
 
-## Security (found by the tests, 2026-10-25, and fixed)
+## Security
 
 - **Drafts are for staff only** (admins, GMs, editors). Everyone else is sent to the blog; a slug nobody has does the
   same instead of crashing.
-- **Uploads and removals are confined.** The inline media handlers had two path-traversal holes (the temp file was
-  named from the client's file name; "remove" joined any `/uploads/public/...` URL without resolving `..`). Both now
-  go through `Bacon8.Content.InlineMedia` and `Bacon8.SafePath`: a page can remove only its own uploads, an upload
+- **Uploads and removals are confined.** Inline media goes through `Bacon8.Content.InlineMedia` and `Bacon8.SafePath`: a page can remove only its own uploads, an upload
   over 25 MB is refused, and `store/2` refuses types a browser runs (BACON8.md invariant 4).
   `Uploads.delete_file/1` and `file_exists?/1` are confined too.
-- A second session attacked `remove/2` and it held; the review found gaps elsewhere (avatars, chat channel icons,
-  `.rss`/`.atom` served inline), now fixed (see BACON8.md's decisions log).
 
 ## Tests
 
@@ -61,7 +57,7 @@ other code writes to. Do not change it without a migration.
 - `Content.list_user_media/1` carries a `rescue` for a missing `folder_path` column: the schema and the database
   have drifted before.
 
-## One builder (2026-10-26)
+## One builder
 
 The four screens now share **one implementation of the editor's events**, `Bacon8Web.ContentEditing`
 (`lib/bacon8_web/live/content_editing.ex`): media upload and removal (through `Content.InlineMedia`, per-record
@@ -81,7 +77,7 @@ To give an upload somewhere to live, **a new page or post is created as a saved 
 screens saves only unpublished records, so a live page changes when its editor presses Save or Publish.
 Tests: `test/bacon8_web/live/content_editing_test.exs`.
 
-**One editing UI (2026-10-26, the owner's choice: edit in place everywhere).** Pages and posts are edited
+**One editing UI (edit in place everywhere).** Pages and posts are edited
 where they are shown: `/pages/:slug` and `/blog/:slug`, opened with "Edit Page"/"Edit Post" or `?edit=1`. The
 admin screens (`/admin/pages`, `/admin/blog-management`) only **list, start, publish/unpublish, schedule and
 delete**: their forms are gone; "New page/post" makes a draft and opens it in place; "Edit" is a link to the same.
@@ -97,10 +93,9 @@ straight onto the live page and the toolbar's Cancel said "Changes discarded" wh
 started draft nobody wrote in is deleted on Cancel. Changing the address reopens the page at the new one.
 
 Retired with the admin forms: the media-picker window and the featured-image upload field of the admin form (the
-settings panel has a file field and the image library instead). `MediaPickerComponent` (deleted 2026-10-29) was used by blog
-management.
+settings panel has a file field and the image library instead).
 
-## The image library (2026-10-26)
+## The image library
 
 `Bacon8.Content.Library` (+ `content_images`): every picture added to a page or post by `InlineMedia.store/3` is
 recorded (url, name, sha256, size, who). The block editor's empty image block has "Choose from the image library";
@@ -114,7 +109,7 @@ and forgets rows whose file is gone. Only staff can list or use it. Not done: de
 stored with a picture, the Drive's files (`user_media`) or other contexts (avatars, chat), a picture picker
 for the text block's inline images.
 
-## Production-grade items the owner picked (2026-10-26)
+## Production-grade items
 
 Chosen from the list: SEO, image alt text, RSS and comment moderation. All built and tested.
 
@@ -139,7 +134,7 @@ Chosen from the list: SEO, image alt text, RSS and comment moderation. All built
   goes through the rules again; `comments.edited_at`). Deleting a comment deletes its replies. Not done: replies
   by email, a member seeing their own held comment.
 
-## Scheduling, earlier versions, own held comments (2026-10-26)
+## Scheduling, earlier versions, own held comments
 
 - **Scheduled publishing.** `posts.scheduled_at` / `pages.scheduled_at`: a draft with a time goes live by itself.
   The editors have a "Schedule" box (UTC); *Save* keeps the draft until then, *Publish* publishes at once and clears
@@ -156,13 +151,13 @@ Chosen from the list: SEO, image alt text, RSS and comment moderation. All built
 ## Posts from plugins and games
 
 `Bacon8.Content.post_from_plugin(plugin_slug, %{title:, body: [...], excerpt:, tags:}, publish: true, author: user)`
-(`lib/bacon8/content/plugin_posts.ex`). The owner approved this on 2026-10-25 (patch notes, announcements).
+(`lib/bacon8/content/plugin_posts.ex`). The owner approved this (patch notes, announcements).
 The body is a list of `{:heading, text}`, `{:paragraph, text}` and `{:list, [text]}`; all text is HTML-escaped,
 so a game can put player names in a post safely. It makes a **draft** unless `publish: true`, authored by the
 given user or the oldest admin, tagged with the plugin's slug, with a numbered slug if the title is taken.
 Staff edit it afterwards in the block editor like any post. Tests: `test/bacon8/content/plugin_posts_test.exs`.
 
-## The page builder (2026-10-28)
+## The page builder
 
 The owner: the editor "needs to be the star of the show", redone "with mobile first in mind", "subtle reactive
 components, but minimalistic. A few + buttons or gear icons", "simple ways to create cells, rows, columns to help keep
@@ -173,7 +168,6 @@ content centered and well maintained", and creating a page or post should be qui
 sheets as HTML), `ui.ts` (the sheet and the formatting bar), `html.ts` (the HTML sent beside the JSON), `hook.ts`
 (the LiveView hook, still called `BlockEditor`, and `AutoGrow` for the title). Styles: `assets/css/page_builder.css`.
 The editing screen: `Bacon8Web.Components.EditorShell`, shown by `PageLive` and `BlogLive` while editing.
-The old editor (`block_editor_hook.ts`) was deleted 2026-10-29; `block_editor_library.ts` and `block_editor_columns.ts` stay.
 
 **What it does.**
 
@@ -199,7 +193,7 @@ The old editor (`block_editor_hook.ts`) was deleted 2026-10-29; `block_editor_li
   brings words, never styles. The font, size and colour pickers are gone (pages stay consistent; old pages keep their
   formatting). Pictures: upload (a phone offers the camera), the library, or a link; dropped or pasted files become
   picture, gallery, video, audio or file blocks where they land. A picture without alt text shows "Add alt text".
-  **Since 2026-10-29 uploads go by HTTP** (`POST /editor/media`, `Bacon8Web.EditorMediaController`: the session
+  **Uploads go by HTTP** (`POST /editor/media`, `Bacon8Web.EditorMediaController`: the session
   signs it in, the CSRF token guards it, staff only, 25 MB at most, the same checks as `InlineMedia.store/3`), and a
   photo is shrunk in the browser to 2560 px on its long side first (a JPEG; PNGs keep their transparency; GIFs are
   sent as they are). The old way, base64 inside the `block-media-upload` LiveView event, made a phone photo one

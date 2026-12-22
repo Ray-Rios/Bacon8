@@ -93,4 +93,14 @@ defmodule Bacon8.SafePath do
   end
 
   def active_content?(_), do: false
+
+  # What a browser may open as a page from /uploads: pictures, video, sound, PDFs and plain text. A list of what is allowed,
+  # so a type nobody thought of (or one the MIME library learns later) downloads instead of running.
+  @inline_exts ~w(.png .jpg .jpeg .gif .webp .avif .bmp .ico
+                  .mp4 .m4v .webm .mov .ogv .mp3 .m4a .aac .ogg .oga .opus .wav .flac
+                  .pdf .txt .md)
+
+  @doc "True for file types that may be shown in the browser when opened by address; the rest are sent as downloads."
+  def inline_safe?(name) when is_binary(name), do: String.downcase(Path.extname(name)) in @inline_exts
+  def inline_safe?(_), do: false
 end

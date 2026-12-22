@@ -1,9 +1,7 @@
-Moved word for word from BACON8.md (§16) on 2026-11-19; BACON8.md keeps a short summary and links here.
+# Phone and desktop notifications
 
-## 16. Phone and desktop notifications
-
-Built 2026-11-03 (owner: "our /chat features may need an android/iphone app to help with notifications and
-updates"). `Bacon8.Push`, `Bacon8.Push.WebPush`, `Bacon8Web.PushOptIn`, `assets/js/push_opt_in.ts`.
+`Bacon8.Push`, `Bacon8.Push.WebPush`, `Bacon8Web.PushOptIn`, `assets/js/push_opt_in.ts`. **Built, and off until the site has VAPID
+keys** ("Setting it up" below); without them nothing is offered or sent.
 
 - **What gets pushed:** every notification (`Notifications.create_notification/1`): chat mentions and
   invitations, replies, reports for the admins, announcements. Each person turns it on per device, on
@@ -28,6 +26,3 @@ updates"). `Bacon8.Push`, `Bacon8.Push.WebPush`, `Bacon8Web.PushOptIn`, `assets/
 - **A native app** (an App Store / Play Store listing) is not needed for notifications. If the owner wants
   one: a Capacitor shell around the site, with its own push through Firebase Cloud Messaging and APNs (a
   server-side sender beside Web Push), an Apple Developer account and a Google Play developer account.
-
----
-

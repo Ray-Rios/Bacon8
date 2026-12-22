@@ -95,8 +95,7 @@ defmodule Bacon8Web.Api.ApiAuthController do
         case Guardian.encode_and_sign(user) do
           {:ok, token, _claims} ->
             conn
-            |> put_session(:user_id, user.id)
-            |> configure_session(renew: true)
+            |> Bacon8Web.Auth.put_user(user)
             |> put_status(:ok)
             |> json(%{
               success: true,
@@ -113,8 +112,7 @@ defmodule Bacon8Web.Api.ApiAuthController do
           {:error, reason} ->
             # Token generation failed, but still return success with session
             conn
-            |> put_session(:user_id, user.id)
-            |> configure_session(renew: true)
+            |> Bacon8Web.Auth.put_user(user)
             |> put_status(:ok)
             |> json(%{
               success: true,

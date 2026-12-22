@@ -23,6 +23,14 @@ defmodule Bacon8.GameBankTest do
     assert %{revision: 0} = GameBank.get("rays-space-sim", user.id)
   end
 
+  test "whole numbers written as floats are taken as whole numbers (Godot sends 12 as 12.0)", %{user: user} do
+    bank = %{"slots" => %{"bank0" => %{"item" => "pistol_p9", "qty" => 12.0}}, "coins" => 50.0}
+    assert {:ok, %{data: data}} = GameBank.put("tears_of_babylon", user.id, bank, 0)
+    assert data == %{"slots" => %{"bank0" => %{"item" => "pistol_p9", "qty" => 12}}, "coins" => 50}
+    assert is_integer(data["coins"]) and is_integer(data["slots"]["bank0"]["qty"])
+    assert {:error, _} = GameBank.put("tears_of_babylon", user.id, %{bank | "coins" => 1.5}, 1)
+  end
+
   test "only bank slots with an item and a count, and whole coins", %{user: user} do
     assert {:error, _} = GameBank.put("tears_of_babylon", user.id, %{"slots" => %{"bag3" => %{"item" => "x", "qty" => 1}}, "coins" => 0}, 0)
     assert {:error, _} = GameBank.put("tears_of_babylon", user.id, %{"slots" => %{"bank100" => %{"item" => "x", "qty" => 1}}, "coins" => 0}, 0)

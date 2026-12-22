@@ -101,3 +101,6 @@ uploads/
 /_to_delete/
 # the library link (BACON8.md section 4) is a junction: git sees a file, which /library/ does not match (2026-11-19)
 /library
+# the to-do list for the hub and every game: it names open security work, and this repository is public. The nightly backup
+# keeps it, and the claude.ai Project has a copy
+/TODO.md

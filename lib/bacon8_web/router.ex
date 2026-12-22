@@ -217,8 +217,6 @@ defmodule Bacon8Web.Router do
     get "/games/:game_slug/launcher", LauncherDownloadController, :show
     get "/auth/logout", AuthController, :logout
     post "/auth/logout", AuthController, :logout
-    post "/auth/2fa/verify", AuthController, :verify_2fa
-    post "/auth/2fa/setup", AuthController, :setup_2fa
   end
 
   # --------------------

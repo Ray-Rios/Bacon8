@@ -1,19 +1,4 @@
-Moved word for word from BACON8.md (§7) on 2026-11-19; BACON8.md keeps a short summary and links here.
-
-## 7. User storage and the file explorer
-
-### Status: deployed 2026-10-15
-
-The legacy import found nothing to move: production's `user_files` and `user_folders`
-tables were empty, so the drive started clean. (The 19 `user_media` rows are blog, page
-and chat images, which stay where they are by design.)
-
-Before this milestone there were two storage systems that didn't know about each other:
-Arc `UserFile` rows and the desktop explorer writing raw files under `uploads/users/<id>/`.
-Uploads to My Files never saved, because the explorer only saved uploads for the old
-`user://` paths, and refreshes never happened, because of invariant 13. Both are fixed.
-
-### Design
+# User storage and the file explorer
 
 **The database is the only source of truth**; `Bacon8.Storage` stores bodies by SHA-256
 and nothing else.
@@ -24,7 +9,7 @@ and nothing else.
 | `drive_folders` | tree per owner (`parent_id` nil = root); sibling names unique |
 | `drive_files` | name, folder, blob, size, sniffed `content_type`, `visibility` (private / link / public), `share_token`, `legacy_ref` |
 | `drive_usage` | per-user `bytes_used` / `file_count` (row-locked for every change), `locked_at`, `purge_after` |
-| `entitlements` | grants; storage tiers are `kind: "storage_tier"`, `quantity` = GB (§8) |
+| `entitlements` | grants; storage tiers are `kind: "storage_tier"`, `quantity` = GB (store.md) |
 
 | Module | Role |
 |---|---|
@@ -46,7 +31,7 @@ the upload waits and rewrites the body, or GC skips that blob.
 **Over quota** (after a tier lapses, or after the import): files are kept and stay
 readable, and new uploads are refused until usage is back under the quota.
 
-**Known gaps in this milestone**
+**Known gaps**
 
 - A crash between writing a body and committing can leave an unreferenced body on disk
   with no row, which GC never sees. This is rare; an occasional disk sweep can be added.
@@ -58,13 +43,9 @@ readable, and new uploads are refused until usage is back under the quota.
 Drives: **My Files** (the user's drive, navigated by folder names: `/my-files/Photos/2026`)
 and **Public** (still the legacy `uploads/public` directory, staff-writable, holding site
 assets). Each My Files row has a visibility selector and, when shared, a click-to-copy
-link. (The old `user://`, `root://` and `public://` code paths in `DesktopLive` were deleted on 2026-10-29.)
+link.
 
-### The legacy import
+### An install with legacy `user_files` rows
 
-`Bacon8.Drive.Import` and `mix drive.import` (moving the old `user_files`/`user_folders` into the drive) were
-deleted on 2026-10-29, with the tables themselves (migration `20261029130000` drops each only if it is empty). Another install that still has legacy
-rows should run the import from an older checkout (`git show 7ba5cb4:lib/bacon8/drive/import.ex`) first.
-
----
-
+Run the import from an older checkout first (`git show 7ba5cb4:lib/bacon8/drive/import.ex`): the code and the tables are gone, and
+migration `20261029130000` drops each table only if it is empty.

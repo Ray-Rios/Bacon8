@@ -13,7 +13,7 @@ defmodule Bacon8Web.LauncherDownloadController do
   alias Bacon8.Games.Releases
 
   def show(conn, %{"game_slug" => slug}) do
-    user = get_session(conn, "user_id") && Accounts.get_user(get_session(conn, "user_id"))
+    user = Accounts.Sessions.user(get_session(conn))
 
     cond do
       is_nil(user) ->

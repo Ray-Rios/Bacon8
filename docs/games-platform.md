@@ -1,6 +1,4 @@
-Moved word for word from BACON8.md (§9) on 2026-11-19; BACON8.md keeps a short summary and links here.
-
-## 9. Games platform and plugins
+# Games platform and plugins
 
 ### Core (stays in the hub)
 
@@ -15,11 +13,11 @@ Moved word for word from BACON8.md (§9) on 2026-11-19; BACON8.md keeps a short 
 | `Games` session claims | one live session per character (`claim` / `release`, server key) |
 | `GameCharacter.instance_id` / `instance_location` | resume-in-instance: where to put a character on next login, opaque to the hub |
 | launcher download controller | `/games/:game_slug/launcher`; filename from the manifest's `launcher.filename` or the game's name |
-| items and passes (2026-10-29) | `GET /api/games/:game_slug/entitlements`: the player's active entitlements in that game (the kinds its plugin declares in `entitlement_kinds/0`, or named after its slug, like `bacon_world_mount`); `.../entitlements/check?kind=&key=` answers `{active}`. A player token reads its own; the server key passes `user_id` |
+| items and passes | `GET /api/games/:game_slug/entitlements`: the player's active entitlements in that game (the kinds its plugin declares in `entitlement_kinds/0`, or named after its slug, like `bacon_world_mount`); `.../entitlements/check?kind=&key=` answers `{active}`. A player token reads its own; the server key passes `user_id` |
 
-### Moved to the game's own plugin (2026-10-16)
+### What belongs to a game's own plugin
 
-Into the private `plugins/rays_space_sim` (namespace `RaysSpaceSim` / `RaysSpaceSimWeb`):
+RaysSpaceSim's, in the private `plugins/rays_space_sim` (namespace `RaysSpaceSim` / `RaysSpaceSimWeb`):
 Holo-sims (`HoloSim*`, `SimAccess`, the controller and its `/holosims` routes, paths
 unchanged), `InstanceLauncher`, `WorldServerLauncher` (a candidate to generalise back into
 core later), the Kubernetes client, `CodeMap` and the codebase page, the game's admin
@@ -36,7 +34,7 @@ The hub's games baseline (`20260809100000_games_baseline`) creates `instance_id`
 plugin's baseline (`20260811090000_rays_space_sim_baseline`) creates `holo_sims*` and adds
 the foreign keys. No game row is seeded; each plugin registers its own.
 
-### Plugins (milestone 2, implemented 2026-10-15)
+### Plugins
 
 A plugin is a folder, the way WordPress plugins are:
 
@@ -73,12 +71,12 @@ routes are compiled into the router, and its migrations run (`Bacon8.Release.mig
 in production, `mix bacon8.migrate` in development; plain `mix ecto.migrate` only sees
 `priv/`). A release step in `mix.exs` copies each plugin's `priv/` into the release.
 
-A plugin is *active* when an admin activates it on **/admin/plugins** (implemented
-2026-10-15). Each toggle is saved as a row in `plugin_states` (slug, active, who, when); a
+A plugin is *active* when an admin activates it on **/admin/plugins** (it takes
+effect at once). Each toggle is saved as a row in `plugin_states` (slug, active, who, when); a
 plugin that has never been toggled is active if its slug is in
 `config :bacon8, :default_active_plugins` (`["bacon_world"]`, or the `BACON8_ACTIVE_PLUGINS`
 environment variable when set). Deliberately not stored in
-`cms_options` (see §13).
+`cms_options` (see pages-blog-builder.md).
 
 | While a plugin is... | Installed only | Active |
 |---|---|---|
@@ -111,9 +109,9 @@ defmodule Bacon8.Plugin do
   @callback requires() :: [String.t()]                 # plugin slugs this one needs
   @callback children() :: [Supervisor.child_spec()]    # under Bacon8.PluginSupervisor
   @callback admin_nav() :: [%{label: String.t(), path: String.t(), icon: String.t()}]
-  @callback desktop_apps(user) :: [%{label, path, icon}]  # §10; start-menu apps for this user (2026-10-27)
-  @callback entitlement_kinds() :: [String.t()]           # §8
-  @callback game_stats() :: map() | nil                   # "Game status" below (2026-10-29)
+  @callback desktop_apps(user) :: [%{label, path, icon}]  # BACON8.md §8; start-menu apps for this user
+  @callback entitlement_kinds() :: [String.t()]           # store.md
+  @callback game_stats() :: map() | nil                   # "Game status" below
   @callback on_activate() :: :ok | {:error, term()}
   @callback on_deactivate() :: :ok
   @callback hub_event(tuple()) :: :ok                     # see "Hub events"
@@ -144,9 +142,9 @@ time. Activation is checked per request, so it never needs a recompile:
   `/admin/<old>/...` answer **301** to the same path under the current slug, query string
   kept (`Bacon8Web.PluginRedirectController`). They don't check activation; the page they
   lead to does. Renaming the plugin's stored names (tables, game row, `plugin_states`) is
-  the plugin's own migrations' job (§5); Bacon World's are the example.
+  the plugin's own migrations' job (BACON8.md §5); Bacon World's are the example.
 
-**Site plugins** (implemented 2026-10-21, ADR 0001 phase 2). A plugin that is a site
+**Site plugins** (ADR 0001). A plugin that is a site
 feature rather than a game returns `mount/0` (e.g. "store") and declares:
 
 - `site do ... end`: pages at `/<mount>/...`. With `:browser` (the default) they get a
@@ -219,7 +217,7 @@ development and tests: it names an atom, so core still compiles without the plug
 `scripts/` and `*.sh` out of images. `deploy-prod.sh` applies each `plugins/*/k3s` (with a
 `kustomization.yaml`) and then any `*secrets.yaml` beside it.
 
-**A plugin's own files and its game card (2026-10-24).** `plugins/<slug>/priv/static/` is
+**A plugin's own files and its game card.** `plugins/<slug>/priv/static/` is
 served at `/plugins/<slug>/...` (`Bacon8Web.Plugs.PluginStatic`: installed plugins only; pictures,
 video, `.woff2` and `.json`, never HTML, SVG or scripts). A game's card on /games is a literal
 card with a front and a back (`Bacon8Web.Components.GameCard`, the `GameCard` hook, `game_card.css`):
@@ -237,7 +235,7 @@ priv/static/card/
 
 An admin changes it on the plugin's admin page, which embeds the hub's section
 `<.live_component module={Bacon8Web.GameCardAdmin} id="game-card" plugin="<slug>" current_user={@current_user} />`
-(preview, add/reorder/remove pictures, back picture, texts, and since 2026-10-29 **how it's played**: in the
+(preview, add/reorder/remove pictures, back picture, texts, and **how it's played**: in the
 browser, or a download with **the game's page**, a CMS page its Play button opens; the plugin's `game/0` may say
 `kind: "download"`, card.json `"kind"`/`"page"`). `Bacon8.GameCards` keeps the change in
 `game_cards` (one row per plugin, overriding the folder field by field) and uploads in
@@ -245,7 +243,7 @@ browser, or a download with **the game's page**, a CMS page its Play button open
 back to the folder. /games updates live. Bacon World's section is on `/admin/bacon_world`,
 RaysSpaceSim's on `/admin/rays_space_sim/card`.
 
-**Game status (2026-10-29).** The front page's lower-left corner (`Bacon8Web.Components.GameTicker`, styles
+**Game status.** The front page's lower-left corner (`Bacon8Web.Components.GameTicker`, styles
 `assets/css/game_ticker.css`, hook `assets/js/game_ticker.ts`) shows every active game in turn: the card's first
 picture small and alone (it links where Play goes), the name, Online/Offline, up to three zones or servers with who
 is in each, "N playing now" and "N players". It turns every 6 seconds, pauses under the pointer, keeps its place when
@@ -263,24 +261,15 @@ taking the page down. Bacon World's `game_stats/0`: each `bacon_world_zones` row
 creates it on demand for plugins active by default that were never toggled (plugins call it to
 get their game id, and `Plugins.Runtime` calls it at boot).
 
-**Status:** framework and admin page done 2026-10-15; site plugins, requirements and hooks
-2026-10-21. Bacon World and Bacon Store are the two shipped plugins. Tests: the fixture plugin
-(`test/support/fixture_plugin.ex`) and Bacon World's own `plugins/bacon_world/test`. Each plugin
+**Tests:** the fixture plugin (`test/support/fixture_plugin.ex`) and Bacon World's own `plugins/bacon_world/test`. Each plugin
 test folder needs a `test_helper.exs` (mix requires one per test path; it can be empty).
-
-**Done means:** Bacon World runs entirely as `plugins/bacon_world` with no references to it in
-core (met), and a second plugin can be added by dropping in a folder, deploying and
-activating it.
 
 ### Bacon World (the template plugin)
 
-The game's own notebook is **`BACON_WORLD.md`**: its state, the owner's decisions (no
-classes, mouse-button hands, EverQuest looting, CC0-only art), how the humans are built and
-drawn, and what's next. Its module reference is `plugins/bacon_world/README.md`. What
-matters at the hub level:
+The game's own document is `plugins/bacon_world/BACON_WORLD.md`; its module reference is `plugins/bacon_world/README.md`.
+What matters at the hub level:
 
-- **Renamed 2026-10-21** from Web Lobby (`web_lobby`; ADR 0001, phase 1). Its migrations
-  renamed the tables, the game row and the `plugin_states` row. `/games/web_lobby/...`
+- **Its old name is Web Lobby** (`web_lobby`). `/games/web_lobby/...`
   answers 301 to `/games/bacon_world/...` (`previous_slugs/0`). Its first migration keeps
   the old name (invariant 14).
 - **Data.** Characters are platform `game_characters` of game `bacon_world`:
@@ -291,7 +280,6 @@ matters at the hub level:
   another player's hit just changed. Its own tables are `bacon_world_zones`,
   `bacon_world_spells`, `bacon_world_character_spells` and `bacon_world_items` (games DB).
 
-  The pre-plugin Lobby tables in the site DB were dropped without migrating (decisions log).
 - **Processes.** Its first `children/0`: one creature zone process for the cluster
   (`BaconWorld.Mobs.Zone`, `:global`), and a `Keeper` on every node.
 - **Topics.** PubSub and Presence topics are prefixed `bacon_world:`.
@@ -305,44 +293,29 @@ matters at the hub level:
   Model URLs carry a version (`?vsn=`, from size and mtime), and `/models` serves
   `.glb.gz` copies when present (`gzip: true`).
 
-### Tears of Babylon (was Artillery) and City Planner (2026-11-03/04)
+### The download games
 
-Two games started for the owner ("Godot game for a tank game"; "Unity for a City Builder sim that can take scan
-in hand-drawn architectural diagrams and create the buildings in 3d and vr space"). Both are download games on
-the games API (`/api/auth/login`, a bearer token, their own `/api/games/<slug>/...`), with the engine project
-inside the plugin, private by default (decisions log, 2026-11-03). Each plugin's README is its notebook.
+Tears of Babylon, RaysSpaceSim and City Builder are private plugins with the engine project inside. The first two sign in through
+`/api/auth/login` and use `/api/games/<slug>/...`; City Builder is stand-alone. Each has its own document (BACON8.md, the first table).
 
-| | `tears_of_babylon` (was `artillery`) | `city_builder` (was `city_planner`, 2026-11-21) |
-|---|---|---|
-| Engine | ~~Godot 4.6.2, GDScript, Compatibility renderer, everything built in code~~ Being rebuilt (2026-11-07): Godot 4.7.2, Forward+, GDScript, scenes and Blender/CC0 art (`TEARS_OF_BABYLON.md`) | Unity 6.3 LTS, C#, built-in modules only; VR through `UnityEngine.XR` (OpenXR) |
-| The game | ~~survive waves of light, medium and heavy tanks~~ (2026-11-07) futuristic punk soldiers against every kind of creature, in third person, on foot and in tanks and helicopters; a co-op campaign and player-hosted PvP arenas | a city of 10 m tiles that grows; hand-drawn floor plans scanned into buildings to place and walk through |
-| Hub side | matches scored by the hub from what happened (`TearsOfBabylon.Rules`), a leaderboard, admin removal (to be redone for the new game) | drawings (photos from a phone, stored as drive files), scanned plans, saved cities |
-| Tested | 39 headless Godot checks (rules shared with the hub's tests, simulated matches) + 5 hub tests | 128 .NET checks of the scanner, mesher and city (12 synthetic hand drawings) + 4 hub tests; **the Unity scripts are not yet compiled** |
+`GET /games/<slug>/launcher` hands out a game's download, and the game's page and card say "Coming soon" until a release is live.
 
-### Shared physics: box3d in every game (plan, 2026-11-14)
-One engine: box3d (Erin Catto, MIT). Its one source is the copy pinned in RaysSpaceSim
-(`Plugins/Box3DPhysics/Source/Box3D`, v0.1.0); the others build from it. The owner's choices (2026-11-13):
-- **RaysSpaceSim:** box3d already runs there, beside Chaos (bodies, kinematic pushers, mirrored level
-  statics, Mass crowds). Unreal can't drop Chaos (character movement and traces are built on it), so it stays.
-- **Bacon World:** physics in each browser: box3d built to WebAssembly (`native/box3d`,
-  `assets/js/physics/box3d.ts`; BACON_WORLD.md). In order: explosion forces, then smashed builds' debris as
-  bodies, then ragdolls; loose props later. Explosion forces and debris are in (2026-11-14,
-  `physics/physics-world.ts`; needs the deploy); ragdolls are next.
-- **Tears of Babylon:** box3d beside Jolt, as in RaysSpaceSim (owner, 2026-11-13, changed from replacing
-  it): a GDExtension running a box3d world for explosion forces, debris and ragdolls, with the level's
-  static collision mirrored into it; Jolt keeps character movement, triggers and queries.
-  Not started: it needs a Windows build of the extension.
+### Shared physics: box3d
 
-Ragdolls (2026-11-14, the owner: "Dead characters should ragdoll, unless the character has been
-killed by something that has damaged them, in a single hit, for more than their total hp... that is
-the shatter event"): Bacon World on box3d (`physics/ragdoll.ts`), Tears of Babylon on Jolt
-(`scripts/fx/ragdoll.gd`) until box3d is beside it, RaysSpaceSim on its box3d plugin (to do).
+One engine for effects: box3d (Erin Catto, MIT), from the one copy pinned in RaysSpaceSim (`Plugins/Box3DPhysics/Source/Box3D`).
 
-### Shared building: one hub service (2026-11-14)
-The owner: RaysSpaceSim's own build system goes, and it and Tears of Babylon get Bacon World's ("`"
-button and all), on one hub service with Bacon World's catalogue.
+| Game | What runs on it |
+|---|---|
+| Bacon World | In the browser, as WebAssembly (`native/box3d`, `assets/js/physics/`): explosion forces, debris, ragdolls. Rebuilt with `tools/win/cc_wasm.cmd` |
+| RaysSpaceSim | Beside Chaos: bodies, pushers, level statics, Mass crowds. Character movement stays on Chaos |
+| Tears of Babylon | Ragdolls and debris run on Jolt; box3d beside it is not started |
+
+A dead character ragdolls, unless one hit took more than its total health: then it shatters.
+
+### Shared building: one hub service
+Every game builds with Bacon World's window, keys and catalogue on one hub service.
 - **`Bacon8.Building`** (`lib/bacon8/building.ex`): placements by game slug, zone and `frame` (a
-  RaysSpaceSim planet, so a base rides its orbit; old RaysSpaceSim pieces are dropped), who may place
+  RaysSpaceSim planet, so a base rides its orbit), who may place
   what (Bacon World's roles), hit points and smashing, PubSub per zone and a zone revision for
   polling. **The catalogue** is `Bacon8.Building.Catalogue` (Bacon World's 254 props and kit pieces,
   moved here); Bacon World adds its creature spawns and NPCs. One set of asset rules for every game.
@@ -357,19 +330,11 @@ button and all), on one hub service with Bacon World's catalogue.
   written through it (it builds in game).
 - Tests: `test/bacon8/building_test.exs`, `test/bacon8_web/controllers/building_api_test.exs`;
   `tools\win\build_test.cmd` runs them with Bacon World's building tests in Docker.
-- **Tears of Babylon**: `scripts/world/build_mode.gd`. **RaysSpaceSim**: `Source/RSS/B8/B8Build*` (RAYSSPACESIM.md
-  7c; built 2026-11-15, the old Cosmos build system removed). Both need the hub deployed with this service.
+- **Tears of Babylon**: `scripts/world/build_mode.gd` (its weapons damage pieces through `BuildMode.hit`). **RaysSpaceSim**:
+  `Source/RSS/B8/B8Build*` (RAYSSPACESIM.md §7.2).
 
-**2026-11-15:** Bacon World's knees and elbows are hinges (`bw_joint_hinge`: box3d's revolute joint, added to
-`native/box3d/bw_box3d.c`; `box3d.wasm` rebuilt in the wasi-sdk image, `tools/win/cc_wasm.cmd`), and its placed
-pieces are static boxes in the physics world, so debris and bodies stop at walls and lie on floors
-(BACON_WORLD.md). Tears of Babylon's weapons damage placed pieces through `Bacon8.Building`
-(`BuildMode.hit`). Next there: loose props; box3d beside Jolt in Godot is still not started.
-
-### Shared content: one hub service (2026-11-15)
-The owner: "Move camps, loot and item definitions to the hub, as you did with building. Tears of Babylon's
-stated next step (zones in the database and /admin) and the loot step after it are the same problem Bacon
-World's Studio already solved."
+### Shared content: one hub service
+Camps, loot, monsters, items and zones as rows the staff edit, for every game.
 - **`Bacon8.GameContent`** (`lib/bacon8/game_content.ex`): a game's definitions, a row each: a game slug, a
   `kind` (`"zone"`, `"camp"`, `"camp_template"`, `"monster"`, `"loot_table"`, `"item"`, `"merchant"`, `"event"`,
   or any other), an `id` and its `data` (JSON the game gives meaning to). Read from a cache per game and kind
@@ -399,7 +364,7 @@ World's Studio already solved."
 - **`/admin/content`** (`AdminLive.GameContent`; "Game content" in the admin sidebar): pick a game, a kind and
   a definition; its data as JSON; Save, Delete, New, and History with Undo. Plain on purpose, the same for
   every game.
-- **Tears of Babylon** (its step 5): `TearsOfBabylon.Content` seeds its five zones, 45 camps, two creature
+- **Tears of Babylon**: `TearsOfBabylon.Content` seeds its five zones, 45 camps, two creature
   types and three loot tables from `priv/seed/content.json` (`tools/export_content.py` writes it from the
   level scenes) when the plugin starts; `/admin/tears_of_babylon` links each kind; the game asks for a zone's
   camps as it loads (`scripts/world/zone_content.gd`) and changes, adds or retires camps to match
@@ -408,6 +373,5 @@ World's Studio already solved."
 - Tests: `test/bacon8/game_content_test.exs`, `test/bacon8_web/controllers/content_api_test.exs`,
   `plugins/tears_of_babylon/test/tears_of_babylon/content_test.exs`.
 
-The hub's part (2026-11-14): `PluginStatic` serves `.wasm` (Bacon World's module) and `ModelsGuard` lets
-`.json` under `/models` through (the shared springs' `Humans/b8_jiggle.json`); a test for the second.
-
+The hub's part: `PluginStatic` serves `.wasm` (Bacon World's module) and `ModelsGuard` lets
+`.json` under `/models` through (the shared springs' `Humans/b8_jiggle.json`).

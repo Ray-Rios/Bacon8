@@ -310,7 +310,7 @@ const ReloadPage = {
 };
 
 // FullscreenContainer hook - prevents body scrolling on fullscreen pages
-const FullscreenContainer = {
+const FullscreenContainer: any = {
   mounted() {
     // Immediately add no-scroll to prevent any page scrolling
     document.documentElement.classList.add('no-scroll');
@@ -330,7 +330,7 @@ const FullscreenContainer = {
 
 
 // Admin Sidebar Resizer Hook - similar to forum sidebar but with different storage keys
-const AdminSidebarResizer = {
+const AdminSidebarResizer: any = {
   mounted() {
     const el = this.el as HTMLElement;
     const handle = el.querySelector('.resize-handle') as HTMLElement;

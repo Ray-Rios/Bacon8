@@ -156,6 +156,14 @@ defmodule Bacon8Web.UserAuth do
      |> logout()}
   end
   
+  # Every sign-in of the account was ended (Bacon8.Accounts.Sessions): the sign-in page sorts out who is still in.
+  defp handle_auth_info(%{event: "sessions_ended"}, socket) do
+    {:halt,
+     socket
+     |> assign(:current_user, nil)
+     |> Phoenix.LiveView.redirect(to: "/login")}
+  end
+
   # Fallback for Phoenix.Socket.Broadcast format (from Endpoint.broadcast)
   defp handle_auth_info(%Phoenix.Socket.Broadcast{topic: "user_sessions:" <> _, event: "disconnect"}, socket) do
     require Logger
@@ -168,13 +176,7 @@ defmodule Bacon8Web.UserAuth do
   
   defp handle_auth_info(_, socket), do: {:cont, socket}
 
-  defp assign_current_user(socket, %{"user_id" => user_id}) do
-    assign_new(socket, :current_user, fn ->
-      Accounts.get_user(user_id)
-    end)
-  end
-
-  defp assign_current_user(socket, _session) do
-    assign_new(socket, :current_user, fn -> nil end)
+  defp assign_current_user(socket, session) do
+    assign_new(socket, :current_user, fn -> Accounts.Sessions.user(session) end)
   end
 end

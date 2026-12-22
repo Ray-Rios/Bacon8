@@ -3,7 +3,7 @@
 import { RichEditorHook, TextSelection } from './types/rich-editor';
 import { b8Prompt } from './b8_dialog';
 
-export const RichEditor: RichEditorHook = {
+export const RichEditor: Partial<RichEditorHook> = {
   mounted() {
     this.initializeEditor();
     this.isFullscreen = false;
@@ -431,7 +431,7 @@ export const RichEditor: RichEditorHook = {
     const newText = before + selection.text + after;
     this.replaceSelection(textarea, newText);
   }
-} as RichEditorHook;
+} as any;
 
 // Add CSS styles
 const style = document.createElement('style');

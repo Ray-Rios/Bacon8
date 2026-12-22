@@ -327,25 +327,6 @@ defmodule Bacon8.Accounts do
   end
 
   # ---------------------
-  # Session token functions
-  # ---------------------
-  def generate_user_session_token(_user) do
-    token = :crypto.strong_rand_bytes(32)
-    # For now, just return the token - implement UserToken later if needed
-    token
-  end
-
-  def get_user_by_session_token(_token) do
-    # For now, return nil - implement UserToken later if needed
-    nil
-  end
-
-  def delete_user_session_token(_token) do
-    # For now, just return ok - implement UserToken later if needed
-    :ok
-  end
-
-  # ---------------------
   # Admin functions
   # ---------------------
   def make_admin(%User{} = user) do
@@ -534,9 +515,10 @@ defmodule Bacon8.Accounts do
   end
 
   def update_user_password(%User{} = user, attrs) do
-    user
-    |> User.password_change_changeset(attrs)
-    |> Repo.update()
+    with {:ok, user} <- user |> User.password_change_changeset(attrs) |> Repo.update() do
+      Bacon8.Accounts.Sessions.tell_open_pages(user)
+      {:ok, user}
+    end
   end
 
   def update_avatar(%User{} = user, attrs) do
@@ -790,6 +772,7 @@ defmodule Bacon8.Accounts do
     with %User{} = user <- get_user_by_reset_token(token),
          :ok <- validate_reset_token_expiry(user),
          {:ok, updated_user} <- update_user_password_and_clear_token(user, new_password) do
+      Bacon8.Accounts.Sessions.tell_open_pages(updated_user)
       {:ok, updated_user}
     else
       nil -> {:error, :invalid_token}

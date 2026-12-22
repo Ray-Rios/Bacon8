@@ -9,7 +9,7 @@ defmodule Bacon8Web.AuthLive do
   # Mount
   # ----------------
   def mount(_params, session, socket) do
-    current_user = maybe_fetch_user(session["user_id"])
+    current_user = Accounts.Sessions.user(session)
     
     # Store IP address and user agent during mount since connect_info is only available here
     # the visitor's address (BACON8.md §6 invariant 19)
@@ -540,9 +540,6 @@ defmodule Bacon8Web.AuthLive do
   # Helper functions
 
   # ----------------
-  defp maybe_fetch_user(nil), do: nil
-  defp maybe_fetch_user(user_id), do: Accounts.get_user(user_id)
-
   # ----------------
   # Render
   # ----------------

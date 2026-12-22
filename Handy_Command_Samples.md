@@ -56,7 +56,7 @@ export MSYS_NO_PATHCONV=1      # Git Bash: stops it rewriting -w /app into a Win
 docker run --rm -v "$PWD:/app" -v bacon8_deps:/app/deps -v bacon8_build:/app/_build -w /app -e MIX_ENV=dev elixir:1.19 \
   sh -c 'mix local.hex --force && mix local.rebar --force && mix deps.get && mix compile --warnings-as-errors'
 
-# Tests need only Postgres (full recipe: BACON8.md section 14)
+# Tests need only Postgres (full recipe: BACON8.md section 10)
 docker network create bacon8chk
 docker run -d --rm --name bacon8chk-pg --network bacon8chk -e POSTGRES_PASSWORD=postgres postgres:16
 docker run --rm --network bacon8chk -v "$PWD:/app" -v bacon8_deps:/app/deps -v bacon8_build:/app/_build \
@@ -186,14 +186,14 @@ docker image prune -f && docker builder prune -f           # dangling images, bu
 docker system df                                           # what is using the disk
 ```
 
-After a big cleanup, shrink Docker Desktop's WSL disk (PowerShell as Administrator; quit Docker Desktop first):
+Never `docker system prune --volumes` or `docker volume prune`: the volumes are the live databases and uploads.
+Windows gets the space back only when Docker's disk is compacted, from an administrator PowerShell:
 
 ```powershell
-wsl --shutdown
-$f = "$env:TEMP\compact.txt"
-"select vdisk file=`"$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx`"`nattach vdisk readonly`ncompact vdisk`ndetach vdisk`nexit" | Out-File $f -Encoding ascii
-diskpart /s $f
+powershell -ExecutionPolicy Bypass -File C:\Bacon8\tools\win\compact_docker_disk.ps1
 ```
+
+The rest of the disk: `docs/UPDATING.md`, "Disk space".
 
 ---
 

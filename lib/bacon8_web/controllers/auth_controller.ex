@@ -21,11 +21,7 @@ defmodule Bacon8Web.AuthController do
       when is_binary(user_id) and is_binary(handoff) do
     with {:ok, ^user_id} <- Phoenix.Token.verify(Bacon8Web.Endpoint, @handoff_salt, handoff, max_age: @handoff_max_age),
          %Bacon8.Accounts.User{} = user <- Accounts.get_user(user_id) do
-      # a new session id on sign-in (a cookie planted before the sign-in is worth nothing after it)
-      conn =
-        conn
-        |> configure_session(renew: true)
-        |> put_session(:user_id, user.id)
+      conn = Bacon8Web.Auth.put_user(conn, user)
 
       # The API token for the page's own calls, kept only when it is this user's
       conn =
@@ -40,9 +36,15 @@ defmodule Bacon8Web.AuthController do
             conn
         end
 
+      # a password changed on the profile page: this browser stays in, with a session of the new number
+      {message, to} =
+        if params["after"] == "password",
+          do: {"Password changed. Every other browser and game was signed out.", "/profile?tab=security"},
+          else: {"Successfully logged in! You now have unified access to all features.", "/games"}
+
       conn
-      |> put_flash(:info, "Successfully logged in! You now have unified access to all features.")
-      |> redirect(to: ~p"/games")
+      |> put_flash(:info, message)
+      |> redirect(to: to)
     else
       _ -> login_refused(conn)
     end

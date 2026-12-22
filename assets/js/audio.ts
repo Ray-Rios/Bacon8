@@ -34,7 +34,7 @@ const observer = new MutationObserver((mutations) => {
   });
 });
 
-export const AudioHook = {
+export const AudioHook: any = {
   mounted() {
     // Initialize volume from data attribute
     const initialVolume = parseFloat(this.el.dataset.volume);
@@ -46,12 +46,12 @@ export const AudioHook = {
     observer.observe(document.body, { childList: true, subtree: true });
 
     // Handle play_sound event from server
-    this.handleEvent("play_sound", ({ path, volume }) => {
+    this.handleEvent("play_sound", ({ path, volume }: { path: string; volume: number }) => {
       this.playSound(path, volume);
     });
 
     // Handle volume_changed event
-    this.handleEvent("volume_changed", ({ volume }) => {
+    this.handleEvent("volume_changed", ({ volume }: { volume: number }) => {
       console.log(`Volume updated to ${(volume * 100).toFixed(0)}%`);
       applyGlobalVolume(volume);
     });

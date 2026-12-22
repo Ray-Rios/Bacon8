@@ -110,7 +110,7 @@ const CollaborativeQuillHook = {
     // Auto-save
     let autosaveTimeout: any;
     this.quill.on('text-change', () => {
-      if (config.autosaveDelay > 0) {
+      if (config.autosaveDelay && config.autosaveDelay > 0) {
         clearTimeout(autosaveTimeout);
         autosaveTimeout = setTimeout(() => {
           this.autosave();

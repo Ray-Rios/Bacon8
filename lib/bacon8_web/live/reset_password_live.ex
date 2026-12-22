@@ -3,7 +3,7 @@ defmodule Bacon8Web.ResetPasswordLive do
   alias Bacon8.Accounts
   
   def mount(%{"token" => token}, session, socket) do
-    current_user = maybe_fetch_user(session["user_id"])
+    current_user = Accounts.Sessions.user(session)
 
     # If user is already logged in, redirect to desktop
     if current_user do
@@ -46,9 +46,7 @@ defmodule Bacon8Web.ResetPasswordLive do
     end
   end
 
-  def mount(_params, session, socket) do
-    _current_user = maybe_fetch_user(session["user_id"])
-    
+  def mount(_params, _session, socket) do
     # If no token provided, redirect to forgot password page
     {:ok,
      socket
@@ -165,14 +163,6 @@ defmodule Bacon8Web.ResetPasswordLive do
     |> Enum.map(fn {field, messages} ->
       "#{Phoenix.Naming.humanize(field)} #{Enum.join(messages, ", ")}"
     end)
-  end
-
-  defp maybe_fetch_user(nil), do: nil
-  defp maybe_fetch_user(user_id) when is_binary(user_id) do
-    case Bacon8.Accounts.get_user(user_id) do
-      nil -> nil
-      user -> user
-    end
   end
 
   def render(assigns) do

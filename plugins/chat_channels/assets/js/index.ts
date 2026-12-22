@@ -102,7 +102,7 @@ const MessageList = {
     }, 300);
 
     // Update relative time badges inside messages container
-    const formatRelative = (d) => {
+    const formatRelative = (d: string) => {
       const now = Date.now();
       const then = new Date(d).getTime();
       const diff = Math.floor((now - then) / 1000);
@@ -117,7 +117,7 @@ const MessageList = {
     };
 
     const updateTimes = () => {
-      Array.from(el.querySelectorAll('time[datetime]') as HTMLElement[]).forEach((t) => {
+      Array.from<HTMLElement>(el.querySelectorAll('time[datetime]')).forEach((t) => {
         const dt = t.getAttribute('datetime');
         if (!dt) return;
         const rel = formatRelative(dt);
@@ -131,7 +131,7 @@ const MessageList = {
     const timeInterval = setInterval(updateTimes, 30_000);
 
     // Scroll listener to mark messages as read
-    let scrollTimeout;
+    let scrollTimeout: ReturnType<typeof setTimeout> | undefined;
     el.addEventListener('scroll', () => {
       clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(() => {

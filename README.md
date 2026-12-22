@@ -35,8 +35,8 @@ practical: each subsystem says what it is and roughly what removing it costs.
 
 | Subsystem | What it gives you | Where |
 |---|---|---|
-| **Accounts & auth** | Registration, email verification by 6-digit code, login by email *or* username, password reset, Guardian JWT sessions, 2FA scaffolding | `lib/bacon8/accounts`, `auth` |
-| **Account security** | Login-attempt tracking, lockout after repeated failures, device fingerprinting, block/allow identifier lists, behavioural bot signals, IP rate limiting | `lib/bacon8/security`, `rate_limiter.ex` |
+| **Accounts & auth** | Registration, email verification by 6-digit code, login by email *or* username, password reset, Guardian JWT sessions, sign out everywhere | `lib/bacon8/accounts`, `auth` |
+| **Account security** | Login-attempt tracking, throttling after repeated failures, device fingerprinting, block/allow identifier lists, behavioural bot signals, IP rate limiting | `lib/bacon8/security`, `rate_limiter.ex` |
 | **Content / CMS** | Posts, pages, comments, media library with tags, plus a WordPress-shaped `cms_*` set (posts, terms, taxonomies, meta) | `lib/bacon8/content` |
 | **Store & Gems** | Digital products (downloads, game items, access passes, license keys) and Gem packs, bought with a card or with Gems; a double-entry Gem ledger; Stripe Checkout behind a provider behaviour with an idempotent webhook inbox; a buyer's library. A plugin (**Bacon Store**, mounted at `/store`): delete the folder for a site without a store | `plugins/bacon_store` |
 | **Chat channels** | Channels, threads, reactions, attachments, invites, presence; a plugin (the old forum) | `plugins/chat_channels` |
@@ -299,7 +299,7 @@ in `assets/` directly, but keep `node_modules` and the build output out of commi
 ## Testing and linting
 
 Tests need only Postgres. The maintainers run them in throwaway Docker containers
-(the commands are in [`BACON8.md`](BACON8.md) §14):
+(the commands are in [`BACON8.md`](BACON8.md) §10):
 
 ```bash
 mix test          # creates and migrates the test databases first
@@ -308,7 +308,7 @@ mix test          # creates and migrates the test databases first
 `warnings_as_errors` is on in `:dev` and `:test` and off in `:prod`, so a
 warning fails your build but never blocks a release. (`mix lint` and the `assets.*`
 aliases still point at a script that was removed when asset builds moved into the
-image; see BACON8.md §13.)
+image; see docs/pages-blog-builder.md.)
 
 Bacon World's JavaScript has its own unit tests: `plugins/bacon_world/assets/js/__tests__/run.sh`.
 
@@ -401,11 +401,8 @@ The pieces most likely to be useful on their own: the **security stack** (device
 fingerprints, identifier lists, lockout, rate limiting), the **Gem ledger and
 webhook inbox**, and the **plugin system**.
 
-**Where this is going:**
-ADR 0001 (core and plugins; removed from the tree on 2026-10-24, still in git: `git show 95aba50^:docs/adr/0001-core-and-plugins.md`). The store (with
-Gems and payments) became a plugin on 2026-10-21, and the games platform is next. A new
-site will then start as the core plus the plugins it wants, rather than by deleting
-subsystems.
+**Where this is going:** the store and chat are already plugins, and the games platform is next. A new site will then start
+as the core plus the plugins it wants, rather than by deleting subsystems.
 
 Shipped media is our own or CC0. The site's Credits page (`/pages/credits`, a CMS
 page) lists the sources; the 3D models' credits sit beside them on the models volume
@@ -414,15 +411,13 @@ page) lists the sources; the 3D models' credits sit beside them on the models vo
 **Documentation map:**
 
 - `README.md`: this front door.
-- [`BACON8.md`](BACON8.md): engineering context, decisions, invariants and workflow. Read it
-  before changing the hub.
-- [`BACON_WORLD.md`](plugins/bacon_world/BACON_WORLD.md): Bacon World's state, decisions and next steps.
-- [`plugins/Bacon8_Plugin_Integration.md`](plugins/Bacon8_Plugin_Integration.md): how to integrate a game or any
-  software (the games API, the plugin contract, a checklist for AI agents).
-- `plugins/*/README.md`: each plugin's reference.
-- [`docs/pages-blog-builder.md`](docs/pages-blog-builder.md): the page and blog builder.
-- [`Handy_Command_Samples.md`](Handy_Command_Samples.md): the maintainer's deploy and operations cheat sheet.
-  The old architecture decision record (`docs/adr/`) is in git history only.
+- [`BACON8.md`](BACON8.md): the engineering reference: decisions, architecture, invariants. Read it before changing the hub.
+- [`docs/UPDATING.md`](docs/UPDATING.md): building, testing, releasing and keeping the disk clear.
+- [`docs/`](docs/): one page per subsystem (storage, store, games platform, pages, trust and safety, notifications, secrets).
+- [`Handy_Command_Samples.md`](Handy_Command_Samples.md): the maintainer's command cheat sheet.
+- [`plugins/README.md`](plugins/README.md) and [`plugins/Bacon8_Plugin_Integration.md`](plugins/Bacon8_Plugin_Integration.md): writing
+  a plugin, or bringing in a game. Each plugin's own README is its reference;
+  [`BACON_WORLD.md`](plugins/bacon_world/BACON_WORLD.md) is Bacon World's.
 
 ---
 
@@ -431,6 +426,4 @@ page) lists the sources; the 3D models' credits sit beside them on the models vo
 MIT — see [`LICENSE`](LICENSE).
 
 Without a license file, published code is "all rights reserved" by default and
-nobody may legally fork it. The `LICENSE` file was added on 2026-08-21 to match
-the intent this README had always stated; **confirm the copyright holder line
-reads the way you want it to.**
+nobody may legally fork it.

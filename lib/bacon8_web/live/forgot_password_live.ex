@@ -3,7 +3,7 @@ defmodule Bacon8Web.ForgotPasswordLive do
   alias Bacon8.Accounts
   
   def mount(_params, session, socket) do
-    current_user = maybe_fetch_user(session["user_id"])
+    current_user = Accounts.Sessions.user(session)
     
     # Store IP address during mount since connect_info is only available here
     # the visitor's address (BACON8.md §6 invariant 19)
@@ -67,14 +67,6 @@ defmodule Bacon8Web.ForgotPasswordLive do
          |> assign(loading: false)
          |> put_flash(:error, message)
         }
-    end
-  end
-
-  defp maybe_fetch_user(nil), do: nil
-  defp maybe_fetch_user(user_id) when is_binary(user_id) do
-    case Bacon8.Accounts.get_user(user_id) do
-      nil -> nil
-      user -> user
     end
   end
 

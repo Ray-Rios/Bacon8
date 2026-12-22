@@ -63,15 +63,9 @@ config :esbuild,
 # ----------------------------
 # Logger
 # ----------------------------
-config :logger,
-  backends: [:console, Bacon8.LogBufferBackend]
-
-config :logger, :console,
+config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
-
-config :logger, Bacon8.LogBufferBackend,
-  level: :info
 
 # ----------------------------
 # JSON library

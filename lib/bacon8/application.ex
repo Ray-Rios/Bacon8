@@ -37,7 +37,6 @@ defmodule Bacon8.Application do
       {Task.Supervisor, name: Bacon8.EmailTaskSupervisor},
       # ...and for push notifications to phones and browsers (Bacon8.Push)
       {Task.Supervisor, name: Bacon8.PushTaskSupervisor},
-      Bacon8.UserSession,
       Bacon8.PresenceTracker,
       Bacon8.Accounts.RateLimit,
       Bacon8.RateLimiter,
@@ -56,6 +55,9 @@ defmodule Bacon8.Application do
       Bacon8.GameStatus,
       Bacon8Web.Endpoint
     ] ++ redis_children()
+
+    # Recent log lines for /admin/security
+    Bacon8.LogBufferHandler.attach()
 
     # Attach Email Logger
     Bacon8.EmailLogging.TelemetryHandler.attach()

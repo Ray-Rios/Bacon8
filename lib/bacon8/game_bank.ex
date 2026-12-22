@@ -71,8 +71,8 @@ defmodule Bacon8.GameBank do
 
   # only bank slots with an item and a count, and the coins
   defp clean(%{} = data) do
-    slots = Map.get(data, "slots", %{})
-    coins = Map.get(data, "coins", 0)
+    slots = with %{} = slots <- Map.get(data, "slots", %{}), do: Map.new(slots, fn {k, v} -> {k, whole_qty(v)} end)
+    coins = whole(Map.get(data, "coins", 0))
 
     cond do
       not is_map(slots) -> {:error, "slots must be an object"}
@@ -84,6 +84,13 @@ defmodule Bacon8.GameBank do
   end
 
   defp clean(_), do: {:error, "The bank is an object."}
+
+  # Godot reads every JSON number as a float and may send 12 back as 12.0
+  defp whole(n) when is_float(n) and n >= 0 and n <= 1.0e15 and trunc(n) == n, do: trunc(n)
+  defp whole(n), do: n
+
+  defp whole_qty(%{"qty" => qty} = slot), do: %{slot | "qty" => whole(qty)}
+  defp whole_qty(slot), do: slot
 
   defp valid_slot?("bank" <> n, %{"item" => item, "qty" => qty}) when is_binary(item) and is_integer(qty) and qty > 0 do
     case Integer.parse(n) do

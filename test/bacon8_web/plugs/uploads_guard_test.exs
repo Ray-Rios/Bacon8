@@ -20,7 +20,8 @@ defmodule Bacon8Web.UploadsGuardTest do
   end
 
   test "a type a browser would run is sent as a sandboxed download", %{dir: dir, url: url} do
-    for name <- ~w(page.html pic.svg feed.rss feed.atom data.xml page.HTML) do
+    # the last three are on no list at all: a type nobody thought of is a download too
+    for name <- ~w(page.html pic.svg feed.rss feed.atom data.xml page.HTML tool.wasm thing.newtype noextension) do
       File.write!(Path.join(dir, name), "<x/>")
       conn = get(build_conn(), "#{url}/#{name}")
 

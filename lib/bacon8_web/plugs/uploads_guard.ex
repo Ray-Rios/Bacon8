@@ -2,10 +2,12 @@ defmodule Bacon8Web.Plugs.UploadsGuard do
   @moduledoc """
   Sits in the endpoint immediately before the `/uploads` `Plug.Static`.
 
-  1. **Every** `/uploads` response gets `X-Content-Type-Options: nosniff`, and files
-     whose type a browser would execute (HTML, SVG, XML, JS...) additionally get a
-     sandboxing CSP and `Content-Disposition: attachment`. Uploads are served from
-     our own origin, so without this an uploaded `.html`/`.svg` is stored XSS.
+  1. **Every** `/uploads` response gets `X-Content-Type-Options: nosniff`, and every
+     type that isn't on the short list a browser may open (`SafePath.inline_safe?/1`:
+     pictures, video, sound, PDF, plain text) additionally gets a sandboxing CSP and
+     `Content-Disposition: attachment`. Uploads are served from our own origin, so
+     without this an uploaded `.html`/`.svg` is stored XSS. A page can still use such a
+     file (an SVG in an `<img>`): the header only matters when it is opened by itself.
 
   2. **Private** trees are never handed to `Plug.Static` (which would serve them to
      anyone with a one-year public cache). They are authorised here against the
@@ -111,12 +113,12 @@ defmodule Bacon8Web.Plugs.UploadsGuard do
   defp put_safety_headers(conn, name) do
     conn = put_resp_header(conn, "x-content-type-options", "nosniff")
 
-    if SafePath.active_content?(name || "") do
+    if SafePath.inline_safe?(name) do
+      conn
+    else
       conn
       |> put_resp_header("content-security-policy", "default-src 'none'; sandbox")
       |> put_resp_header("content-disposition", "attachment")
-    else
-      conn
     end
   end
 end

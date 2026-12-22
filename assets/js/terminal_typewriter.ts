@@ -13,7 +13,7 @@ interface TerminalTypewriterData {
   cursorContainer: HTMLElement | null;
   targetText: string;
   _loadListeners: [string, EventListener][] | null;
-  _fallbackTimer: number | null;
+  _fallbackTimer: ReturnType<typeof setTimeout> | null;
 }
 
 interface TerminalTypewriterHook extends LiveViewHook, TerminalTypewriterData {

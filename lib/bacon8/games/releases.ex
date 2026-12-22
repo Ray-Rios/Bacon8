@@ -149,14 +149,14 @@ defmodule Bacon8.Games.Releases do
 
   def publish(_game_id, _params), do: {:error, "build_id and files are required."}
 
-  @keep_others 2
+  @keep_others 1
   @young_blob_s 6 * 3600
 
   @doc """
   Forgets old releases and deletes the files only they used (2026-11-29, the owner, on C: filling up: "after each
-  publish or deploy, keep the live build plus two" - "Yes, I want that"). The store had kept every client since
-  2026-10-14, 30 GB inside Docker's disk. Per game it keeps the live release and the `keep_others` newest others (to
-  roll back to); every blob that no kept release names is deleted, unless it was stored in the last six hours (a
+  publish or deploy, keep the live build plus two" - "Yes, I want that"; 2026-12-21: "only hang on to 1 previous
+  deployment rather than 2"). The store had kept every client since 2026-10-14, 30 GB inside Docker's disk. Per game it
+  keeps the live release and the `keep_others` newest others (one, to roll back to); every blob that no kept release names is deleted, unless it was stored in the last six hours (a
   publish whose files are uploaded but not recorded yet). Runs after every successful publish; by hand:
   `bin/bacon8 rpc "Bacon8.Games.Releases.prune()"`. Returns `{releases_deleted, blobs_deleted, bytes_freed}`.
   """

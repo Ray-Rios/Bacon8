@@ -1,7 +1,7 @@
 # Plugins
 
 Each folder here is a Bacon8 plugin, WordPress-style: drop a folder in, deploy, then
-activate it on **/admin/plugins**. See BACON8.md §9 for the full contract.
+activate it on **/admin/plugins**. See docs/games-platform.md for the full contract.
 
 **Bringing in a game or other software from outside (Godot, Unity, a web app...)? Start with
 [`Bacon8_Plugin_Integration.md`](Bacon8_Plugin_Integration.md)**: the requirements, the games API, what a plugin can
@@ -40,12 +40,12 @@ Rules of the road:
   service already uses, `fixed` (absolute paths, with a `reason:`). Need another plugin?
   `requires/0`. Hooks let core ask you things without knowing you: whether a user's data
   must outlive the account, which stored blobs you use, links for the navigation and the
-  profile, admin dashboard cards and API-toolbox actions (BACON8.md §9).
+  profile, admin dashboard cards and API-toolbox actions (docs/games-platform.md).
 - Need to react to the hub? Implement `hub_event/1` (channel updated/deleted, member
   removed - see `Bacon8.Plugin`). It's called for installed plugins, active or not.
 - A game? Give it a card on /games: pictures and `card.json` in `priv/static/card/`, and put the
   hub's `Bacon8Web.GameCardAdmin` section on your admin page so an admin can change it
-  (BACON8.md §9, "A plugin's own files and its game card").
+  (docs/games-platform.md, "A plugin's own files and its game card").
 - Shipping files you read at runtime? Put them in `priv/` and find them with
   `Bacon8.Plugins.priv_dir("<slug>")`.
 - Settings: read your own environment variables at runtime (a small `Config` module

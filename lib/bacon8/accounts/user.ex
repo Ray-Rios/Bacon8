@@ -45,6 +45,8 @@ defmodule Bacon8.Accounts.User do
     field :email_verification_sent_at, :utc_datetime
     field :failed_login_attempts, :integer, default: 0
     field :locked_until, :utc_datetime
+    # counted up to end every sign-in of the account (Bacon8.Accounts.Sessions)
+    field :session_version, :integer, default: 0
     field :password_reset_token, :string
     field :password_reset_sent_at, :utc_datetime
     field :approved_at, :utc_datetime
@@ -308,11 +310,15 @@ defmodule Bacon8.Accounts.User do
   defp put_password_hash(changeset) do
     if pwd = get_change(changeset, :password) do
       hash = Pbkdf2.hash_pwd_salt(pwd)
-      put_change(changeset, :password_hash, hash)
+      changeset |> put_change(:password_hash, hash) |> end_sessions()
     else
       changeset
     end
   end
+
+  # A new password on an existing account ends its sign-ins everywhere (Bacon8.Accounts.Sessions).
+  defp end_sessions(%{data: %{id: nil}} = changeset), do: changeset
+  defp end_sessions(changeset), do: put_change(changeset, :session_version, (changeset.data.session_version || 0) + 1)
 
   # Security helper functions
   def email_verified?(user), do: !is_nil(user.email_verified_at)

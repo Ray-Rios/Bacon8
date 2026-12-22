@@ -1,91 +1,81 @@
-# Bringing the hub and every game up to date
+# Building, updating and releasing
 
-On the development PC, in `C:\Bacon8`. Do the steps in order: the models first, then each game.
-Nothing here deploys or touches production by itself. Steps marked **(owner)** happen only when the owner says.
-Each game's notebook (`BACON8.md`, `BACON_WORLD.md`, `TEARS_OF_BABYLON.md`, `RAYSSPACESIM.md`, `CITY_BUILDER.md`)
-says what is waiting on these steps. Last revised 2026-11-19.
+On the development PC, in `C:\Bacon8`. Work downwards: the art first, then each game. Steps marked **(owner)** happen only on the
+owner's word. What is waiting on any of this is in `TODO.md`.
 
-## 0. Commit what is there
-
-There are six repositories. Run `git status` in each one before a build changes anything:
+## 0. The repositories
 
 | Repository | Folder |
 |---|---|
 | hub | `C:\Bacon8` |
 | art pipeline | `C:\Bacon8\art\pipeline` |
 | Bacon World | `C:\Bacon8\plugins\bacon_world` |
-| Tears of Babylon | `C:\Bacon8\plugins\tears_of_babylon` (no Git LFS since 2026-11-22: the built art is not stored, `build.cmd` makes it) |
-| RaysSpaceSim (scripts, k8s and the Unreal project in `unreal\`) | `C:\Bacon8\plugins\rays_space_sim` (one repository since 2026-11-29, no Git LFS: the Unreal binary assets are not stored, the nightly backup keeps them) |
-| City Builder (the plugin `city_builder`) | `C:\Bacon8\plugins\city_builder` |
+| Tears of Babylon | `C:\Bacon8\plugins\tears_of_babylon` |
+| RaysSpaceSim (scripts, k8s and the Unreal project in `unreal\`) | `C:\Bacon8\plugins\rays_space_sim` |
+| City Builder | `C:\Bacon8\plugins\city_builder` |
 
-The owner commits. The art pipeline is the one that matters most: it has no commit since 2026-11-14, and `hair\`
-and `gltf\face_*.mjs` have never been committed.
+`git status` in each before a build changes anything. The owner commits. Built art and Unreal's binary assets are in no
+repository: the art build makes the first again, and the nightly backup keeps the second.
 
-## 1. The models (art pipeline → web → every game)
+## 1. The art
 
-```
-cd C:\Bacon8\art\pipeline
-build.cmd --check      rem lists what is out of step; changes nothing
-build.cmd
-```
+    cd C:\Bacon8\art\pipeline
+    build.cmd --check      what is out of step; changes nothing
+    build.cmd              must end with ALL IN STEP; the Godot editor closed
 
-The build repairs the web clips and adds the shared eyes and the face keys where they are missing. It then converts
-the web models three ways: for Godot (`art\build\godot`), for Unreal (`art\build\unreal`, PNG textures) and for Unity
-(`art\build\unity`, without vertex colours or region ids). Changed files are copied into Tears of Babylon
-(`godot\art\characters\shared\...`), RaysSpaceSim (`unreal\SourceAssets\Bacon8`) and City Builder
-(`unity\Assets\StreamingAssets\B8`). It ends with a list of problems, and an empty list is what you want. If
-`gltf\node_modules` is missing, run `npm ci` in `gltf` first. New hair styles are installed before the build
-(art pipeline README, "Hair, where things stand").
+It writes every game's copy (`art/pipeline/README.md`).
 
-## 2. The hub and Bacon World (the web)
+## 2. The hub and Bacon World
 
-- Tests, in throwaway Docker containers (nothing is installed on the PC): `C:\Bacon8\tools\win\hubtests.cmd`. Both
-  `tmp\build_test.log` and `tmp\ex_test.log` must end with `EXIT 0`. The full suite is in BACON8.md §14.
-- Bacon World's browser checks: `C:\Bacon8\tools\win\checks.cmd`. This runs the three.js harness in `plugins\bacon_world\tools\harness` and then Tears
-  of Babylon's tests. Output: `tmp\js_test.log`.
-- Bacon World's TypeScript unit tests are in `plugins\bacon_world\assets\js\__tests__`. Run them with Node's type
-  stripping (`node --experimental-strip-types --test ...`).
-- **(owner)** Deploy: `scripts/deploy-prod.sh`, which backs up both databases first.
-- **(owner)** Models to the server: `scripts/sync-models-to-k8s.sh`. Never run it without the owner's word.
+- Tests, in throwaway Docker containers: `tools\win\hubtests.cmd`; `tmp\build_test.log` and `tmp\ex_test.log` end with `EXIT 0`.
+  Bacon World's browser checks: `tools\win\checks.cmd`; its TypeScript tests: `tools\win\cc_js.cmd`.
+- **Libraries**: `mix hex.audit` (in the test container) and `npm audit` in `assets` list the ones with published security holes. Update
+  with `mix deps.update <names>`, then run the whole suite. Worth doing every month: the site is public.
+- **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree, backs up both databases first.
+- **(owner)** `scripts/sync-models-to-k8s.sh`: after `priv/static/models` changed.
 
 ## 3. Tears of Babylon (Godot 4.7.2)
 
-- Open `plugins\tears_of_babylon\godot` in Godot 4.7.2. It reimports the changed models, which takes a few minutes
-  the first time after a build. To do the same headless, with the tests: `C:\Bacon8\tools\win\tob_check.cmd`.
-  `tmp\tob_check.log` must end with `DONE 0`.
-- Check by eye in the creator:
-  - every body, including all 38 of the v1 female's hair styles;
-  - the face and eye sliders;
-  - with the eyeball button on, orbit the camera: the head should turn as far to the left as to the right.
-- `WASAPI ... GetBufferSize` / `output_device` errors in the Output panel come from Windows' audio driver and are
-  harmless.
+- `tools\win\tob_check.cmd` imports and runs the tests; `tmp\tob_check.log` ends with `DONE 0`.
+- **(owner)** `./deploy-game.sh` in the plugin: zone server, client, launcher, publish. Delete `build/` afterwards.
 
-## 4. RaysSpaceSim (Unreal)
+## 4. RaysSpaceSim (Unreal 5.8)
 
-1. Build the C++ first: close the editor and run `C:\Bacon8\tools\win\rss_full_build.cmd`. It waits for the editor to
-   close. Status: `tmp\RSS_BUILD_STATUS.txt`. Log: `tmp\rss_full_build.log`. (Fixes go in C++, not in Blueprints.)
-2. Import one body per editor session, because the editor runs out of GPU memory otherwise. Run each line from the
-   Output Log's Python prompt, wait for `[import_b8] B8DONE`, then close the editor before the next:
-   - `import import_b8; import_b8.main(["Female_v2"], parts=("body",))`
-   - `import import_b8; import_b8.main(["Female"], parts=("body", "hair"))`
-   - `import import_b8; import_b8.main(["Male"], parts=("body", "hair"))`
-   - Still owed from 2026-11-13: `import import_b8; import_b8.main(["Male"], parts=("garments",))`
-3. Hair imports stall for 12-25 minutes while shader permutations compile. That is normal; leave the editor alone.
-4. Never start an import from a Slate tick callback. Never leave a UWorld bound in MCP Python and then load a level.
-5. Check by eye in the creator: faces, hair, and the head turning equally to both sides.
+- **(owner)** compiles, and releases with `./deploy-game.sh` in the plugin.
+- New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed** (RAYSSPACESIM.md §7.1). An editor import is one
+  body a session, and hair stalls 12-25 minutes while shaders compile: leave it alone.
+- Never start an import from a Slate tick callback, nor hold a UWorld in Python across a level load.
 
-## 5. City Builder (Unity 6.6)
+## 5. City Builder (Unity)
 
-- In Unity Hub, open `plugins\city_builder\unity` with 6000.6.9f1 (`ProjectSettings\ProjectVersion.txt`). It should
-  open without Safe Mode and with an empty Console.
-- Press Play and open the character creator. Check all three bodies, with hair and sliders, and make sure nothing is
-  torn apart. If anything is wrong, put a screenshot and the Console text in `CITY_BUILDER.md`.
-- The scanner's tests: `core-tests` (CITY_BUILDER.md §7).
+`scripts\build.cmd`, then `scripts\publish_release.py` (CITY_BUILDER.md §4). Needs a Unity licence on the PC.
 
-## 6. Finish
+## 6. What is kept of old releases
 
-- Write what was seen into each notebook, then commit each repository **(owner)**.
-- Clearing out: `C:\Bacon8\tools\win\cleanup.cmd` **(owner)** empties `C:\Bacon8\_to_delete`. Read
-  `_to_delete\<date>\MANIFEST.txt` first, because the deletion is permanent. The same script also deletes
-  RaysSpaceSim's staged builds and runs `docker image prune -a` and `docker builder prune -a`, which remove every
-  Docker image no container is using.
+One previous release besides the live one: launcher builds on the hub, and the server images of Tears of Babylon and RaysSpaceSim
+(`KEEP_OTHERS` in each `deploy-game.sh`). Rolling back:
+
+- RaysSpaceSim's server: `./deploy-game.sh --set <tag>`.
+- Tears of Babylon's: the previous tag in `TOB_ZONE_IMAGE` in the hub's prod configmap, then restart the hub.
+- A client: "Make live" on the release in admin.
+
+## 7. Disk space
+
+C: fills from builds, not from the games. Look with `python tools\win\disk_audit.py "C:\\" 6 <out.json>`.
+
+| What grows | How to get it back |
+|---|---|
+| Docker's virtual disk: it never shrinks by itself, even after a prune | `docker image prune -f` and `docker builder prune -f`, then **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
+| `plugins\tears_of_babylon\build` after a release | Delete it once published; the next release makes it again |
+| `art\snapshots`: copies of masters before a change | Move to `F:\Bacon8_archive\snapshots` once the change has been seen in every game |
+| Unreal's `Intermediate` folders: the engine's about 60 GB, the game's about 30 GB | Regenerable, but the next build is hours. Keep the game's `Intermediate\Build\Linux` |
+| WSL crash dumps, `%TEMP%\wsl-crashes` | Delete |
+| `_to_delete` | **(owner)** `tools\win\cleanup.cmd`; read its `MANIFEST.txt` first, the deletion is permanent |
+
+**Never** `docker system prune --volumes` or `docker volume prune` (the volumes are the live databases and uploads), and never move
+Docker's disk to a hard drive. RaysSpaceSim's build output is already on `F:\UnrealBuild`.
+
+## 8. Backups
+
+Nightly at 03:10, `scripts\backup.ps1` copies everything git does not hold to `E:\Backups`. Every hub deploy first dumps both
+databases to `backups/`; those are production data.

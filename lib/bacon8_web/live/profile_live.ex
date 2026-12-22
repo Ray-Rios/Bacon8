@@ -87,15 +87,20 @@ defmodule Bacon8Web.ProfileLive do
   @impl true
   def handle_event("change_password", %{"user" => password_params}, socket) do
     case Accounts.update_user_password(socket.assigns.user, password_params) do
-      {:ok, _user} ->
-        {:noreply,
-         socket
-         |> assign(:password_form, to_form(Accounts.User.password_changeset(socket.assigns.user, %{})))
-         |> put_flash(:info, "Password updated successfully!")}
+      {:ok, user} ->
+        # The new password ended every sign-in of the account (Bacon8.Accounts.Sessions); this browser gets a new session.
+        handoff = URI.encode_www_form(Bacon8Web.AuthController.handoff_token(user.id))
+        {:noreply, redirect(socket, to: "/auth/login_success?user_id=#{user.id}&handoff=#{handoff}&after=password")}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, password_form: to_form(changeset))}
     end
+  end
+
+  @impl true
+  def handle_event("sign_out_everywhere", _params, socket) do
+    {:ok, _user} = Accounts.Sessions.revoke_all(socket.assigns.user)
+    {:noreply, redirect(socket, to: "/auth/logout")}
   end
 
   @impl true
@@ -1031,29 +1036,19 @@ defmodule Bacon8Web.ProfileLive do
                   <hr class="border-gray-600 my-6">
 
                   <div>
-                    <h3 class="text-lg font-medium text-white mb-4">Two-Factor Authentication</h3>
-                    <%= if @user.two_factor_enabled do %>
-                      <div class="flex items-center space-x-2 text-green-400 mb-4">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                        </svg>
-                        <span>Two-factor authentication is enabled</span>
-                      </div>
-                      <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors text-sm">
-                        Disable 2FA
-                      </button>
-                    <% else %>
-                      <div class="flex items-center space-x-2 text-yellow-400 mb-4">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L5.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                        </svg>
-                        <span>Two-factor authentication is disabled</span>
-                      </div>
-                      <p class="text-gray-400 text-sm mb-4">Add an extra layer of security to your account by enabling two-factor authentication.</p>
-                      <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors text-sm">
-                        Enable 2FA
-                      </button>
-                    <% end %>
+                    <h3 class="text-lg font-medium text-white mb-2">Signed in somewhere you don't recognise?</h3>
+                    <p class="text-gray-400 text-sm mb-4">
+                      This signs your account out of every browser, game and launcher, this one included. Changing your
+                      password does the same everywhere but here.
+                    </p>
+                    <button
+                      type="button"
+                      phx-click="sign_out_everywhere"
+                      data-confirm="Sign out of every browser, game and launcher?"
+                      class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors text-sm"
+                    >
+                      Sign out everywhere
+                    </button>
                   </div>
                 </div>
               <% end %>

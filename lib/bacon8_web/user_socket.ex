@@ -23,8 +23,12 @@ defmodule Bacon8Web.UserSocket do
   @impl true
   def connect(%{"token" => token}, socket, _connect_info) do
     case Bacon8Web.AuthToken.verify(token) do
-      {:ok, %{user_id: user_id}} ->
-        {:ok, assign(socket, :user_id, user_id)}
+      {:ok, %{user_id: user_id} = data} ->
+        case Bacon8.Accounts.Sessions.user(%{"user_id" => user_id, "session_version" => data[:session_version]}) do
+          nil -> :error
+          _user -> {:ok, assign(socket, :user_id, user_id)}
+        end
+
       {:error, _reason} ->
         :error
     end

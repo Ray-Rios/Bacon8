@@ -88,7 +88,7 @@ const QuillEditorHook = {
       });
 
       // Auto-save with debounce
-      if (config.autosaveDelay > 0) {
+      if (config.autosaveDelay && config.autosaveDelay > 0) {
         clearTimeout(autosaveTimeout);
         autosaveTimeout = setTimeout(() => {
           this.pushEvent('editor-autosave', {
@@ -106,7 +106,7 @@ const QuillEditorHook = {
     });
 
     // Listen for content updates from LiveView
-    this.handleEvent('update-editor-content', ({ content }) => {
+    this.handleEvent('update-editor-content', ({ content }: { content: any }) => {
       try {
         const delta = typeof content === 'string' ? JSON.parse(content) : content;
         this.quill.setContents(delta, 'silent');
@@ -117,7 +117,7 @@ const QuillEditorHook = {
     });
 
     // Listen for read-only mode changes
-    this.handleEvent('set-editor-readonly', ({ readonly }) => {
+    this.handleEvent('set-editor-readonly', ({ readonly }: { readonly: boolean }) => {
       this.quill.enable(!readonly);
     });
   },
@@ -156,7 +156,7 @@ const QuillEditorHook = {
 
     // In a real implementation, you'd use LiveView uploads
     // For now, we'll use a placeholder
-    this.handleEvent('image-uploaded', ({ url }) => {
+    this.handleEvent('image-uploaded', ({ url }: { url: string }) => {
       // Replace loading image with actual image
       const range = this.quill.getSelection(true);
       this.quill.deleteText(range.index - 1, 1);
