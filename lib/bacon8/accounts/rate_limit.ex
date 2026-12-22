@@ -13,6 +13,8 @@ defmodule Bacon8.Accounts.RateLimit do
 
   # Rate limits (per hour)
   @max_registrations_per_ip 5
+  # an address that names no one visitor (behind Docker Desktop everyone arrives from the same one)
+  @max_registrations_shared_ip 100
   @max_login_attempts_per_ip 20
   @max_password_resets_per_email 3
   
@@ -49,7 +51,8 @@ defmodule Bacon8.Accounts.RateLimit do
   # Public API
 
   def check_registration_limit(ip_address) do
-    check_rate_limit(@registration_table, ip_address, @max_registrations_per_ip, "registration")
+    max = if Bacon8.Security.blockable_ip?(ip_address), do: @max_registrations_per_ip, else: @max_registrations_shared_ip
+    check_rate_limit(@registration_table, ip_address, max, "registration")
   end
 
   def record_registration_attempt(ip_address) do

@@ -48,6 +48,21 @@ defmodule ChatChannelsWeb.ChatLiveTest do
     assert Map.has_key?(Bacon8Web.Presence.list("presence:channel:#{target.id}"), to_string(me.id))
   end
 
+  test "the header counts who is in the channel" do
+    channel = channel_fixture(%{name: "count-#{System.unique_integer([:positive])}"})
+
+    {:ok, view, _html} = live(signed_in(verified()), "/chat/#{channel.id}")
+    assert render(view) =~ "1 online"
+
+    {:ok, _other, _html} = live(signed_in(verified()), "/chat/#{channel.id}")
+    assert eventually(fn -> render(view) =~ "2 online" end)
+  end
+
+  # Presence tells the others a moment later.
+  defp eventually(fun, tries \\ 40) do
+    fun.() || (tries > 0 && (Process.sleep(25); eventually(fun, tries - 1)))
+  end
+
   describe "sending a message" do
     defp messages_in(channel), do: Bacon8.Repo.all(from m in ChatChannels.Message, where: m.channel_id == ^channel.id, preload: [:attachments])
 

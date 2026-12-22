@@ -591,7 +591,6 @@ defmodule Bacon8Web.Components.FileExplorer do
                     phx-value-item_id={item.id}
                     phx-value-url={item.url}
                     phx-target={@target}
-                    onclick="event.stopPropagation();"
                     class="p-1 hover:bg-blue-600/50 rounded text-blue-400"
                     title="Play"
                   >
@@ -635,7 +634,8 @@ defmodule Bacon8Web.Components.FileExplorer do
                     />
                   <% end %>
                 <% end %>
-                <!-- Delete button -->
+                <%!-- Delete button. No stopPropagation beside a phx-click: LiveView listens on the window, so the
+                     click never reached it and nothing was deleted. It runs only the nearest phx-click anyway. --%>
                 <button
                   type="button"
                   phx-click="fm_delete_item"
@@ -643,7 +643,6 @@ defmodule Bacon8Web.Components.FileExplorer do
                   phx-value-path={item.path}
                   phx-value-item_id={item.id}
                   phx-target={@target}
-                  onclick="event.stopPropagation();"
                   data-confirm="Delete this item?"
                   class="p-1 hover:bg-red-600/50 rounded text-red-400"
                   title="Delete"

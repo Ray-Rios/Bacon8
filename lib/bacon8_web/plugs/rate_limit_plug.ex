@@ -2,6 +2,10 @@ defmodule Bacon8Web.Plugs.RateLimitPlug do
   @moduledoc """
   Rate limiting plug using ETS for in-memory storage.
   Implements sliding window rate limiting with configurable limits per endpoint.
+
+  Who is counted: the signed-in player, else the visitor's address. An address that names no one visitor (behind Docker
+  Desktop everybody arrives from the same one, `Bacon8.Security.blockable_ip?/1`) is counted too, but as the crowd it is:
+  20 times the limit, so five players can't use up everyone's sign-ins.
   """
   
   import Plug.Conn
@@ -16,6 +20,9 @@ defmodule Bacon8Web.Plugs.RateLimitPlug do
     # General API - lenient limits
     "api_general" => %{attempts: 200, window_ms: 60_000}     # 200 requests per minute
   }
+
+  # how many visitors' worth of requests an address everyone shares may make
+  @shared_times 20
 
   def init(opts) do
     endpoint = Keyword.get(opts, :endpoint, "api_general")
@@ -32,15 +39,15 @@ defmodule Bacon8Web.Plugs.RateLimitPlug do
   def call(conn, %{endpoint: endpoint, limits: %{attempts: max_attempts, window_ms: window_ms}}) do
     # ETS table created at application startup
     
-    ip = get_client_ip(conn)
-    key = "#{endpoint}:#{ip}"
+    {who, max_attempts} = who(conn, max_attempts)
+    key = "#{endpoint}:#{who}"
     now = System.system_time(:millisecond)
     
     case check_rate_limit(key, max_attempts, window_ms, now) do
       :ok ->
         conn
       {:error, :rate_limited, reset_time} ->
-        Logger.warning("Rate limit exceeded for #{endpoint} from IP: #{ip}")
+        Logger.warning("Rate limit exceeded for #{endpoint} from #{who}")
         
         conn
         |> put_resp_header("x-ratelimit-limit", to_string(max_attempts))
@@ -57,8 +64,15 @@ defmodule Bacon8Web.Plugs.RateLimitPlug do
 
   # Private functions
 
-  # the visitor's address, already worked out by Bacon8Web.ClientIP in the endpoint
-  defp get_client_ip(conn), do: Bacon8Web.ClientIP.format(conn.remote_ip)
+  # the player, or the visitor's address (already worked out by Bacon8Web.ClientIP in the endpoint), and their limit
+  defp who(conn, max_attempts) do
+    ip = Bacon8Web.ClientIP.format(conn.remote_ip)
+
+    case Guardian.Plug.current_resource(conn) do
+      %{id: id} -> {"user:#{id}", max_attempts}
+      _ -> {ip, if(Bacon8.Security.blockable_ip?(ip), do: max_attempts, else: max_attempts * @shared_times)}
+    end
+  end
 
   defp check_rate_limit(key, max_attempts, window_ms, now) do
     case :ets.lookup(:rate_limit_table, key) do

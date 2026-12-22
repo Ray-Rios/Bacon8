@@ -78,15 +78,16 @@ defmodule Bacon8.MixProject do
 
   defp deps do
     [
-      {:phoenix, "~> 1.7.18"},
+      {:phoenix, "~> 1.8"},
       {:phoenix_ecto, "~> 4.6"},
-      {:ecto_sql, "~> 3.12"},
+      {:ecto_sql, "~> 3.13"},
       {:postgrex, "~> 0.23"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.5", only: :dev},
-      {:phoenix_live_view, "~> 1.0.0"},
-      {:floki, "~> 0.36.0", only: :test},
-      {:phoenix_live_dashboard, "~> 0.8.5"},
+      {:phoenix_live_view, "~> 1.1.0"},
+      {:floki, ">= 0.36.0", only: :test},
+      {:lazy_html, ">= 0.1.0", only: :test},
+      {:phoenix_live_dashboard, "~> 0.8"},
       {:esbuild, "~> 0.8", runtime: Mix.env() == :dev},
       {:swoosh, "~> 1.16"},
       {:gen_smtp, "~> 1.2"},

@@ -1,6 +1,9 @@
 # Real visitor addresses: Cloudflare Tunnel
 
-**Why** (2026-11-04, BACON8.md §18). The site runs on Docker Desktop's Kubernetes. Docker Desktop
+**Not in use, and not decided**: one of three choices in `docs/visitor-addresses.md`. Nothing here runs until the owner makes the token
+secret in step 2.
+
+**Why** (`docs/visitor-addresses.md`). The site runs on Docker Desktop's Kubernetes. Docker Desktop
 forwards ports from Windows into its VM by proxying the connection, so every visitor reaches
 ingress-nginx from the VM's own address, `192.168.65.3`, and the real address is gone before nginx
 sees anything. No nginx or Kubernetes setting can bring it back: `/admin/security`, the IP blocker,
@@ -11,7 +14,7 @@ Tunnel runs as pods inside the cluster and dials *out* to Cloudflare; visitors c
 and Cloudflare tells us who they are in `CF-Connecting-IP`. nginx believes that header only from the
 tunnel's pods, and the hub (`Bacon8Web.ClientIP`) only from nginx. It also hides the PC's home
 address, takes the router's ports off the internet, and puts Cloudflare's CSAM Scanning Tool and DDoS
-protection in front (BACON8.md §15).
+protection in front (`docs/trust-and-safety.md`).
 
 ## Setting it up (once)
 

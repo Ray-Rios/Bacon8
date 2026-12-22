@@ -48,7 +48,7 @@ It writes every game's copy (`art/pipeline/README.md`).
 
 ## 5. City Builder (Unity)
 
-`scripts\build.cmd`, then `scripts\publish_release.py` (CITY_BUILDER.md §4). Needs a Unity licence on the PC.
+`scripts\build.cmd`, then `scripts\publish_release.py` (CITY_BUILDER.md §4). It uses the PC's Unity Personal licence.
 
 ## 6. What is kept of old releases
 

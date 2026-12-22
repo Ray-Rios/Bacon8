@@ -5,7 +5,7 @@ set -e
 # Environment variables are loaded by docker-compose
 # ----------------------------
 echo "Current MIX_ENV: $MIX_ENV"
-echo "DATABASE_URL: ${DATABASE_URL:0:30}..."
+# (no secret, nor any part of one, goes to the log)
 
 # ----------------------------
 # Generate secrets (dev only)
@@ -43,8 +43,7 @@ else
   fi
 fi
 
-echo "SECRET_KEY_BASE: ${SECRET_KEY_BASE:0:8}..."
-echo "LIVE_VIEW_SIGNING_SALT: ${LIVE_VIEW_SIGNING_SALT:0:8}..."
+echo "Secrets are set."
 
 # ----------------------------
 # Wait for database
@@ -88,7 +87,10 @@ fi
 # Wait for Redis
 # ----------------------------
 REDIS_HOST="${REDIS_HOST:-redis}"
+# Kubernetes puts its own REDIS_PORT in every pod beside a service called redis, "tcp://10.x.x.x:6379": only its number
+# is a port. With the whole of it this check failed on every start and held the site up for 15 seconds.
 REDIS_PORT="${REDIS_PORT:-6379}"
+REDIS_PORT="${REDIS_PORT##*:}"
 
 # Speaks RESP over bash's own /dev/tcp rather than shelling out to redis-cli.
 #

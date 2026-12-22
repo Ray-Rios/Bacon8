@@ -93,9 +93,17 @@ defmodule Bacon8.RateLimiterTest do
     end
 
     test "5 registrations an hour for one address, 3 password resets for one email" do
-      ip = id("reg")
+      n = System.unique_integer([:positive])
+      ip = "203.0.#{rem(div(n, 250), 250)}.#{rem(n, 250) + 1}"
       for _ <- 1..5, do: RateLimit.record_registration_attempt(ip)
       assert {:error, _} = RateLimit.check_registration_limit(ip)
+
+      # the address everyone shares behind Docker Desktop is a crowd: 100 an hour
+      shared = "10.#{rem(div(n, 250), 250)}.#{rem(n, 250)}.3"
+      for _ <- 1..99, do: RateLimit.record_registration_attempt(shared)
+      assert RateLimit.check_registration_limit(shared) == :ok
+      RateLimit.record_registration_attempt(shared)
+      assert {:error, _} = RateLimit.check_registration_limit(shared)
 
       email = id("reset") <> "@example.com"
       for _ <- 1..2, do: RateLimit.record_password_reset_attempt(email)
@@ -142,6 +150,23 @@ defmodule Bacon8.RateLimiterTest do
       assert RateLimitPlug.call(from(ip), login).halted
       refute RateLimitPlug.call(from(address()), login).halted
       refute RateLimitPlug.call(from(ip), RateLimitPlug.init(endpoint: "api_general")).halted
+    end
+
+    test "an address everyone shares is counted as a crowd, not as one visitor" do
+      # Docker Desktop hands every visitor over as the node's own address; five of them mustn't shut the rest out
+      opts = RateLimitPlug.init(endpoint: id("shared"), limits: %{"api_general" => %{attempts: 2, window_ms: 60_000}})
+      opts = %{opts | limits: %{attempts: 2, window_ms: 60_000}}
+      docker = {192, 168, 65, 3}
+      for _ <- 1..40, do: refute(RateLimitPlug.call(from(docker), opts).halted)
+      assert RateLimitPlug.call(from(docker), opts).halted
+    end
+
+    test "a signed-in player has a count of their own, wherever they come from" do
+      opts = %{RateLimitPlug.init(endpoint: id("player")) | limits: %{attempts: 2, window_ms: 60_000}}
+      player = fn user_id -> Guardian.Plug.put_current_resource(from({192, 168, 65, 3}), %{id: user_id}) end
+      for _ <- 1..2, do: refute(RateLimitPlug.call(player.("one"), opts).halted)
+      assert RateLimitPlug.call(player.("one"), opts).halted
+      refute RateLimitPlug.call(player.("two"), opts).halted
     end
 
     test "an endpoint nobody named gets the general limit; a custom limit is honoured" do

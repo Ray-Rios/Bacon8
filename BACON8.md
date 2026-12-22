@@ -320,7 +320,8 @@ Each of these has already cost a build, an outage, or a security hole.
 13. **The desktop is a LiveComponent.** It never receives `handle_info`, and
     `send(self(), ...)` from it goes to whatever page LiveView is mounted, which doesn't
     handle the message. Update component state directly (see
-    `refresh_file_manager/2`).
+    `refresh_file_manager/2`). In the browser, a hook inside it sends with
+    `pushEventTo('#bacon8-desktop', ...)`: a plain `pushEvent` goes to the page, which crashes on it.
 
 14. **Run migrations with `mix bacon8.migrate`**, not `mix ecto.migrate`: only the
     former includes installed plugins' migration folders. Releases use
@@ -388,6 +389,11 @@ Each of these has already cost a build, an outage, or a security hole.
     (`scene_state(@world_mode?, @current_character_payload, ...)`). Admin and editor pages still do it in
     places (`creatures(assigns)`, `status(assigns)`, `can_edit?(assigns)`); harmless at their rate.
 
+23. **LiveView's own ways that fail without a warning.** It hears clicks on the window, so `event.stopPropagation()` beside
+    or around a `phx-click` makes a button that does nothing; only the nearest `phx-click` runs anyway. The assign names
+    `uploads`, `streams` and `flash` are its own: a page that sets one answers 500. `test/bacon8_web/live/every_page_test.exs`
+    opens every page of the site and its plugins as an admin, a member and a visitor; run it after updating Phoenix.
+
 ---
 
 ## 7. Subsystems
@@ -403,7 +409,7 @@ Read the full text before changing one.
 | Trust and safety | Reports, takedowns, evidence, what the law asks | [docs/trust-and-safety.md](docs/trust-and-safety.md) |
 | Phone and desktop notifications | Web Push for every notification | [docs/notifications.md](docs/notifications.md) |
 | Secrets | What each costs to change, how often, and the script | [docs/secrets-rotation.md](docs/secrets-rotation.md) |
-| Visitor addresses | Why Docker Desktop hides them, and the tunnel that brings them back | [docs/visitor-addresses.md](docs/visitor-addresses.md) |
+| Visitor addresses | Why Docker Desktop hides them, what the hub does about it, and the choices | [docs/visitor-addresses.md](docs/visitor-addresses.md) |
 
 Code comments and commits cite this file's old section numbers. Up to §6 they still match; after that: §7 storage, §8 store,
 §9 games platform, §13 pages and blog, §15 trust and safety, §16 notifications, §17 secrets and §18 visitor addresses are the pages
@@ -414,7 +420,7 @@ above; §10 desktop is now §8, §11 chat §9, and §14 development workflow §1
 ## 8. Desktop shell and start menu
 
 `DesktopLive` is a global `live_component` on every signed-in page: a taskbar, a start menu and draggable windows. It is
-not a route. Its built-in apps are File Explorer, Text Editor, Terminal, Calculator, Notepad, Media Player and Settings.
+not a route. Its one built-in app is the File Explorer, which opens files in preview and text windows of their own.
 
 Plugins add start-menu entries with `desktop_apps/1`: it takes the user (nil when signed out) and returns
 `%{label, path, icon}` maps, each opened by navigating to its path. A plugin leaves out what the user may not open.

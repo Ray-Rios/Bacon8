@@ -59,4 +59,45 @@ defmodule Bacon8Web.TaskbarStartMenuTest do
     assert html =~ ~s(id="start-menu-gems")
     assert html =~ "b8-gem"
   end
+
+  describe "a desktop window" do
+    defp with_file_manager do
+      {:ok, view, _html} = live(signed_in(person("member")), "/blog")
+      view |> element("[aria-label='Start']") |> render_click()
+      view |> element("[phx-click=open_app][phx-value-app=file_manager]") |> render_click()
+      view
+    end
+
+    test "comes back from its taskbar button after it was minimised" do
+      view = with_file_manager()
+      assert has_element?(view, ".desktop-window")
+
+      view |> element(".desktop-window [phx-click=minimize_window]") |> render_click()
+      refute has_element?(view, ".desktop-window")
+
+      view |> element("#taskbar [phx-click=focus_window]") |> render_click()
+      assert has_element?(view, ".desktop-window")
+    end
+
+    test "makes a folder and deletes it" do
+      view = with_file_manager()
+      [_, id] = Regex.run(~r/id="window-([^"]+)"/, render(view))
+
+      # what the DesktopWindow hook sends, to the desktop component, once the name is typed
+      view |> with_target("#bacon8-desktop") |> render_hook("fm_create_folder", %{"window_id" => id, "name" => "Holiday"})
+      assert render(view) =~ "Holiday"
+
+      view |> element("[phx-click=fm_delete_item]") |> render_click()
+      refute render(view) =~ "Holiday"
+    end
+  end
+
+  # LiveView listens for clicks on the window: a phx-click that stops its own click does nothing.
+  test "no phx-click button stops its own click" do
+    for file <- Path.wildcard("lib/**/*.{ex,heex}") ++ Path.wildcard("plugins/*/lib/**/*.{ex,heex}"),
+        [tag] <- Regex.scan(~r/<\w[^<>]*(?:=>[^<>]*)*>/s, File.read!(file)),
+        tag =~ "phx-click=" and tag =~ "stopPropagation" do
+      flunk("#{file}: #{String.slice(tag, 0, 200)}")
+    end
+  end
 end

@@ -1766,7 +1766,7 @@ defmodule ChatChannelsWeb.ChatLive do
              widening the column past the screen (phones, 2026-10-29) --%>
         <div id="chat-main" class="flex-1 min-w-0 flex flex-col">
           <%!-- Channel header with glass theme --%>
-    <.channel_header can_moderate={@can_moderate} current_channel={@current_channel} current_user={@current_user} uploads={@uploads} />
+    <.channel_header can_moderate={@can_moderate} current_channel={@current_channel} current_user={@current_user} online_users={@online_users} uploads={@uploads} />
 
         <div class="flex-1 relative flex flex-col min-h-0">
           <div id="messages" class="flex-1 px-4 pt-4 pb-2 overflow-y-auto dark-glass" phx-hook="MessageList" data-auto-scroll={if @auto_scroll_enabled, do: "true", else: "false"}>

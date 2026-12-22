@@ -211,7 +211,7 @@ defmodule Bacon8Web.InPlaceEditingTest do
       {:ok, bare} = Content.update_page(draft, %{content: ""})
       {view, _} = editing_page(bare)
 
-      assert render_click(view, "set_published", %{"to" => "true"}) =~ "Can't publish"
+      assert render_click(view, "set_published", %{"to" => "true"}) =~ "Can&#39;t publish"
       refute Content.get_page!(draft.id).is_published
     end
   end

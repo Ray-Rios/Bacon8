@@ -1,6 +1,6 @@
 # Bacon8
 
-A batteries-included Phoenix 1.7 / LiveView 1.0 application: authentication and
+A batteries-included Phoenix 1.8 / LiveView 1.1 application: authentication and
 account security, a CMS, a storefront, real-time chat, a windowed
 "desktop" UI, a job scheduler, and a multiplayer **games
 platform API** — deployed to Kubernetes with kustomize overlays.

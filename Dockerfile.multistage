@@ -85,8 +85,8 @@ RUN cd assets/node_modules && \
     cp -r ../../deps/phoenix/assets/js/phoenix/* phoenix/ && \
     cp ../../deps/phoenix_live_view/priv/static/phoenix_live_view.esm.js phoenix_live_view/index.js && \
     cp ../../deps/phoenix_html/priv/static/phoenix_html.js phoenix_html.js && \
-    echo '{"name":"phoenix","version":"1.7.18","main":"index.js","type":"module"}' > phoenix/package.json && \
-    echo '{"name":"phoenix_live_view","version":"1.0.0","main":"index.js","type":"module"}' > phoenix_live_view/package.json && \
+    echo '{"name":"phoenix","version":"1.8.0","main":"index.js","type":"module"}' > phoenix/package.json && \
+    echo '{"name":"phoenix_live_view","version":"1.1.0","main":"index.js","type":"module"}' > phoenix_live_view/package.json && \
     echo "Phoenix source files installed:" && \
     ls -la phoenix/ && \
     ls -la phoenix_live_view/

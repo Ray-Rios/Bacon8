@@ -52,7 +52,7 @@ a bot, a mobile app, a CLI.
 
 ### For the hub operator (who installs the plugin)
 
-- A running Bacon8 hub (Elixir 1.19, Phoenix 1.7, PostgreSQL; Kubernetes in production). You need access to
+- A running Bacon8 hub (Elixir 1.19, Phoenix 1.8, PostgreSQL; Kubernetes in production). You need access to
   the hub's repository because the plugin is compiled into it. **A plugin runs inside the hub with full
   access to its data and no sandbox. Only install plugins whose code you have read.**
 - Your game's slug (section 3).

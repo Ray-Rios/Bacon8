@@ -35,7 +35,7 @@
     <script defer phx-track-static type="text/javascript" src={~p"/assets/app.js"}>
     </script>
   </head>
-  <body class="bg-black antialiased" phx-hook="GlobalHooks" id="global-glass-theme">
+  <body class="bg-black antialiased" id="global-glass-theme">
     <!-- Global background canvas (outside LiveView-managed @inner_content to avoid being patched) -->
     <%!-- Determine user's background preference and render either a Three.js scene hook or a CSS overlay for gradient/solid --%>
     <% bg_pref = (assigns[:current_user] && assigns[:current_user].background_preference) || "galaxy" %>

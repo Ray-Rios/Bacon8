@@ -456,7 +456,8 @@ defmodule Bacon8Web.DesktopLive do
     windows = 
       Enum.map(socket.assigns.windows, fn window ->
         if window.id == id do
-          %{window | z_index: socket.assigns.next_z_index}
+          # (its taskbar button is the only way back to a minimised window)
+          %{window | z_index: socket.assigns.next_z_index, minimized: false}
         else
           window
         end

@@ -235,9 +235,9 @@ defmodule ChatChannelsWeb.Admin.CustomEmojisLive do
 
     <%!-- Add/Edit Modal --%>
     <%= if @show_add_modal do %>
-      <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" phx-click="close_modal">
+      <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4" phx-click-away="close_modal">
-          <div class="p-6" onclick="event.stopPropagation()">
+          <div class="p-6">
             <h2 class="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
               <%= if @editing_emoji, do: "Edit Custom Emoji", else: "Add Custom Emoji" %>
             </h2>

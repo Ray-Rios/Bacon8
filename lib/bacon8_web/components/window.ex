@@ -16,7 +16,7 @@ defmodule Bacon8Web.Components.Window do
   def desktop_window(assigns) do
     ~H"""
     <div :if={!@window.minimized} 
-         class={["desktop-window", if(@window.maximized, do: "!w-full !h-full !top-0 !left-0")]}
+         class={["desktop-window", if(@window.maximized, do: "is-maximized")]}
          style={"left: #{@window.x}px; top: #{@window.y}px; width: #{@window.width}px; height: #{@window.height}px; z-index: #{@window.z_index}"}
          id={"window-#{@window.id}"}
          phx-hook="DesktopWindow"

@@ -13,6 +13,10 @@ defmodule Bacon8Web.ProfileUploadsLive do
   alias Bacon8.Drive.Sniff
 
   @impl true
+  def mount(_params, _session, %{assigns: %{current_user: nil}} = socket) do
+    {:ok, push_navigate(socket, to: "/login")}
+  end
+
   def mount(_params, _session, socket) do
     {:ok,
      socket
@@ -31,13 +35,14 @@ defmodule Bacon8Web.ProfileUploadsLive do
     user = socket.assigns.current_user
     summary = Drive.summary(user)
 
-    {uploads, locked?} =
+    {files, locked?} =
       case Drive.list_all_files(user, socket.assigns.filter) do
-        {:ok, files} -> {sort_uploads(files, socket.assigns.sort_by), false}
+        {:ok, files} -> {sort_files(files, socket.assigns.sort_by), false}
         {:error, _} -> {[], true}
       end
 
-    assign(socket, uploads: uploads, summary: summary, locked?: locked? or summary.locked?)
+    # `files`, not `uploads`: that name belongs to LiveView's own upload handling
+    assign(socket, files: files, summary: summary, locked?: locked? or summary.locked?)
   end
 
   @impl true
@@ -46,7 +51,7 @@ defmodule Bacon8Web.ProfileUploadsLive do
   end
 
   def handle_event("sort", %{"by" => sort_by}, socket) do
-    {:noreply, assign(socket, sort_by: sort_by, uploads: sort_uploads(socket.assigns.uploads, sort_by))}
+    {:noreply, assign(socket, sort_by: sort_by, files: sort_files(socket.assigns.files, sort_by))}
   end
 
   def handle_event("toggle_select", %{"id" => id}, socket) do
@@ -59,7 +64,7 @@ defmodule Bacon8Web.ProfileUploadsLive do
   end
 
   def handle_event("select_all", _, socket) do
-    {:noreply, assign(socket, selected_ids: MapSet.new(socket.assigns.uploads, & &1.id))}
+    {:noreply, assign(socket, selected_ids: MapSet.new(socket.assigns.files, & &1.id))}
   end
 
   def handle_event("deselect_all", _, socket) do
@@ -185,7 +190,7 @@ defmodule Bacon8Web.ProfileUploadsLive do
           </div>
 
           <!-- Uploads Grid -->
-          <%= if @uploads == [] do %>
+          <%= if @files == [] do %>
             <div class="text-center py-12">
               <svg class="mx-auto h-12 w-12 text-gray-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
@@ -195,7 +200,7 @@ defmodule Bacon8Web.ProfileUploadsLive do
             </div>
           <% else %>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              <%= for upload <- @uploads do %>
+              <%= for upload <- @files do %>
                 <div class={"relative group bg-gray-700/50 rounded-lg overflow-hidden border-2 transition-all #{if MapSet.member?(@selected_ids, upload.id), do: "border-blue-500", else: "border-transparent hover:border-gray-500"}"}>
                   <!-- Checkbox -->
                   <div class="absolute top-2 left-2 z-10">
@@ -302,12 +307,12 @@ defmodule Bacon8Web.ProfileUploadsLive do
 
   # ---------------------------------------------------------------------------
 
-  defp sort_uploads(uploads, "date_asc"), do: Enum.sort_by(uploads, & &1.inserted_at, DateTime)
-  defp sort_uploads(uploads, "date_desc"), do: Enum.sort_by(uploads, & &1.inserted_at, {:desc, DateTime})
-  defp sort_uploads(uploads, "size_asc"), do: Enum.sort_by(uploads, & &1.size)
-  defp sort_uploads(uploads, "size_desc"), do: Enum.sort_by(uploads, & &1.size, :desc)
-  defp sort_uploads(uploads, "name_asc"), do: Enum.sort_by(uploads, &String.downcase(&1.name))
-  defp sort_uploads(uploads, _), do: uploads
+  defp sort_files(files, "date_asc"), do: Enum.sort_by(files, & &1.inserted_at, DateTime)
+  defp sort_files(files, "date_desc"), do: Enum.sort_by(files, & &1.inserted_at, {:desc, DateTime})
+  defp sort_files(files, "size_asc"), do: Enum.sort_by(files, & &1.size)
+  defp sort_files(files, "size_desc"), do: Enum.sort_by(files, & &1.size, :desc)
+  defp sort_files(files, "name_asc"), do: Enum.sort_by(files, &String.downcase(&1.name))
+  defp sort_files(files, _), do: files
 
   defp detect_type(%{content_type: type}) do
     cond do

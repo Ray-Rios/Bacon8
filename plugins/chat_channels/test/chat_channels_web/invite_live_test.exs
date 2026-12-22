@@ -52,17 +52,17 @@ defmodule ChatChannelsWeb.InviteLiveTest do
   test "a wrong, revoked or used-up code gives the same plain answer, and never names the channel", %{club: club, owner: owner, invite: invite} do
     me = verified()
     {:ok, _, wrong} = live(signed_in(me), "/chat/invite/nope")
-    assert wrong =~ "can't be used"
+    assert wrong =~ "can&#39;t be used"
 
     {:ok, _} = ChatChannels.revoke_channel_invite(owner, invite.id)
     {:ok, _, revoked} = live(signed_in(me), "/chat/invite/#{invite.code}")
-    assert revoked =~ "can't be used"
+    assert revoked =~ "can&#39;t be used"
     refute revoked =~ club.name
 
     {:ok, spent} = ChatChannels.create_channel_invite(%{channel_id: club.id, inviter_id: owner.id, max_uses: 1})
     spent |> Ecto.Changeset.change(uses: 1) |> Bacon8.Repo.update!()
     {:ok, _, used_up} = live(signed_in(me), "/chat/invite/#{spent.code}")
-    assert used_up =~ "can't be used"
+    assert used_up =~ "can&#39;t be used"
   end
 
   test "a personal invite is for that person only", %{club: club, owner: owner} do
@@ -70,7 +70,7 @@ defmodule ChatChannelsWeb.InviteLiveTest do
     {:ok, personal} = ChatChannels.create_personal_invite(owner.id, invitee.id, club.id)
 
     {:ok, _, other} = live(signed_in(verified()), "/chat/invite/#{personal.code}")
-    assert other =~ "can't be used"
+    assert other =~ "can&#39;t be used"
 
     {:ok, _, mine} = live(signed_in(invitee), "/chat/invite/#{personal.code}")
     assert mine =~ club.name

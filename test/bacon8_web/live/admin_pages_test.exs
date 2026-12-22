@@ -115,7 +115,7 @@ defmodule Bacon8Web.AdminPagesTest do
       {:ok, draft} = Content.update_page(page, %{is_published: false})
 
       assert render_submit(view, "set_schedule", %{"record_id" => draft.id, "scheduled_at" => "2001-01-01T00:00"}) =~ "has passed"
-      assert render_submit(view, "set_schedule", %{"record_id" => draft.id, "scheduled_at" => "banana"}) =~ "isn't a time"
+      assert render_submit(view, "set_schedule", %{"record_id" => draft.id, "scheduled_at" => "banana"}) =~ "isn&#39;t a time"
       assert Content.get_page!(page.id).scheduled_at == nil
 
       {:ok, live_page} = Content.update_page(draft, %{is_published: true})

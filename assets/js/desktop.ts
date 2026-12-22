@@ -118,7 +118,8 @@ const DesktopWindow: any = {
     (this as any).handleEvent("prompt_folder_name", async ({window_id}: {window_id: string}) => {
       const name = await b8Prompt("Name the new folder:", { title: "New folder", okLabel: "Create", placeholder: "Folder name" });
       if (name && name.trim()) {
-        ((this as any).pushEvent("fm_create_folder", {
+        // to the desktop component, not the page: the page doesn't know this event, and crashed
+        ((this as any).pushEventTo(this.el.dataset.desktopTarget || '#bacon8-desktop', "fm_create_folder", {
           window_id: window_id,
           name: name.trim()
         }) as any)?.catch?.(() => {});
@@ -155,7 +156,9 @@ const ResizeHandle: any = {
 
       const rect = this.window.getBoundingClientRect();
       this.startSize = { width: rect.width, height: rect.height };
-      this.startPos = { x: rect.left, y: rect.top, mouseX: e.clientX, mouseY: e.clientY };
+      // left/top: where the window's own style puts it, which the left and top edges move
+      this.startPos = { x: rect.left, y: rect.top, mouseX: e.clientX, mouseY: e.clientY,
+        left: parseInt(this.window.style.left || '0', 10) || 0, top: parseInt(this.window.style.top || '0', 10) || 0 };
 
       e.preventDefault();
       e.stopPropagation();
@@ -177,32 +180,30 @@ const ResizeHandle: any = {
       }
       if (this.direction.includes('w')) {
         newWidth = Math.max(300, this.startSize.width - deltaX);
-        newLeft = this.startPos.x + deltaX;
+        newLeft = this.startPos.x + this.startSize.width - newWidth;
       }
       if (this.direction.includes('s')) {
         newHeight = Math.max(200, this.startSize.height + deltaY);
       }
       if (this.direction.includes('n')) {
         newHeight = Math.max(200, this.startSize.height - deltaY);
-        newTop = this.startPos.y + deltaY;
+        newTop = this.startPos.y + this.startSize.height - newHeight;
       }
 
       // Apply new dimensions and position
       this.window.style.width = newWidth + 'px';
       this.window.style.height = newHeight + 'px';
 
-      // If the element had inline left/top, use those offsets; otherwise compute from rect
-      const curLeft = parseInt(this.window.style.left || '0', 10) || 0;
-      const curTop = parseInt(this.window.style.top || '0', 10) || 0;
-      this.window.style.left = (newLeft - this.startPos.x + curLeft) + 'px';
-      this.window.style.top = (newTop - this.startPos.y + curTop) + 'px';
+      this.window.style.left = (newLeft - this.startPos.x + this.startPos.left) + 'px';
+      this.window.style.top = (newTop - this.startPos.y + this.startPos.top) + 'px';
     };
 
     const onMouseUp = () => { 
       if (this.isResizing && this.window) {
+        // the size asked for, not the size on screen: a CSS transition is still catching up
         const rect = this.window.getBoundingClientRect();
-        const width = Math.round(rect.width);
-        const height = Math.round(rect.height);
+        const width = parseInt(this.window.style.width, 10) || Math.round(rect.width);
+        const height = parseInt(this.window.style.height, 10) || Math.round(rect.height);
         const left = parseInt(this.window.style.left || '0', 10) || 0;
         const top = parseInt(this.window.style.top || '0', 10) || 0;
         try {

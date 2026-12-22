@@ -106,7 +106,6 @@
   overflow: hidden;
   min-width: 300px;
   min-height: 200px;
-  resize: both;
 }
 
 .window-header {
@@ -493,6 +492,20 @@ html.chrome-hidden [data-responsive-content] { top: 0 !important; bottom: 0 !imp
   box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
 }
 
+/* Between the navbar and the taskbar (as .fullscreen-shell is): under the navbar, its title bar and
+   the button that makes it small again were out of reach. */
+.desktop-window.is-maximized {
+  top: 30px !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: calc(100% - 65px) !important;
+  border-radius: 0;
+}
+html.chrome-hidden .desktop-window.is-maximized {
+  top: 0 !important;
+  height: 100% !important;
+}
+
 .window-header {
   height: 32px;
   display: flex;
@@ -509,68 +522,70 @@ html.chrome-hidden [data-responsive-content] { top: 0 !important; bottom: 0 !imp
   background: #111827;
 }
 
-/* Resize Handles */
+/* Resize Handles: inside the window's edge (it clips what lies outside), above its content */
 .resize-handle {
   position: absolute;
   background: transparent;
+  z-index: 5;
 }
 
 .resize-n, .resize-s {
-  height: 4px;
+  height: 5px;
   left: 4px;
   right: 4px;
   cursor: n-resize;
 }
 
 .resize-n {
-  top: -2px;
+  top: 0;
 }
 
 .resize-s {
-  bottom: -2px;
+  bottom: 0;
 }
 
 .resize-e, .resize-w {
-  width: 4px;
+  width: 5px;
   top: 4px;
   bottom: 4px;
   cursor: e-resize;
 }
 
 .resize-e {
-  right: -2px;
+  right: 0;
 }
 
 .resize-w {
-  left: -2px;
+  left: 0;
 }
 
 .resize-ne, .resize-nw, .resize-se, .resize-sw {
-  width: 8px;
-  height: 8px;
+  width: 14px;
+  height: 14px;
+  z-index: 6;
 }
 
 .resize-ne {
-  top: -2px;
-  right: -2px;
+  top: 0;
+  right: 0;
   cursor: ne-resize;
 }
 
 .resize-nw {
-  top: -2px;
-  left: -2px;
+  top: 0;
+  left: 0;
   cursor: nw-resize;
 }
 
 .resize-se {
-  bottom: -2px;
-  right: -2px;
+  bottom: 0;
+  right: 0;
   cursor: se-resize;
 }
 
 .resize-sw {
-  bottom: -2px;
-  left: -2px;
+  bottom: 0;
+  left: 0;
   cursor: sw-resize;
 }
 

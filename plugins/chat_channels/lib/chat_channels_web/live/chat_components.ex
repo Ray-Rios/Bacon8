@@ -825,6 +825,7 @@ defmodule ChatChannelsWeb.ChatComponents do
   attr :can_moderate, :any, required: true
   attr :current_channel, :any, required: true
   attr :current_user, :any, required: true
+  attr :online_users, :list, required: true
   attr :uploads, :any, required: true
   def channel_header(assigns) do
     ~H"""
@@ -876,10 +877,10 @@ defmodule ChatChannelsWeb.ChatComponents do
               <div class="flex items-center space-x-3 text-xs text-gray-500 dark:text-gray-400 border-r border-gray-700 pr-4">
                 <div class="flex items-center gap-2">
                   <svg class="w-3 h-3 text-green-400" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" /></svg>
-                  <span class="hidden sm:inline"><%= Enum.count(assigns[:online_users] || []) %> online</span>
+                  <span class="hidden sm:inline"><%= length(@online_users) %> online</span>
                 </div>
                 <div class="flex items-center -space-x-1">
-                  <%= for user <- Enum.take(assigns[:online_users] || [], 5) do %>
+                  <%= for user <- Enum.take(@online_users, 5) do %>
                     <div class="relative group/avatar z-0 hover:z-10">
                       <%= avatar_tag(user, size_class: "w-6 h-6 cursor-pointer transition-transform hover:scale-110") %>
                       
@@ -918,8 +919,8 @@ defmodule ChatChannelsWeb.ChatComponents do
                       </div>
                     </div>
                   <% end %>
-                  <%= if Enum.count(assigns[:online_users] || []) > 5 do %>
-                    <div class="w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 border border-white text-[10px] flex items-center justify-center text-gray-800 dark:text-gray-200 z-0 relative">+<%= Enum.count(assigns[:online_users] || []) - 5 %></div>
+                  <%= if length(@online_users) > 5 do %>
+                    <div class="w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 border border-white text-[10px] flex items-center justify-center text-gray-800 dark:text-gray-200 z-0 relative">+<%= length(@online_users) - 5 %></div>
                   <% end %>
                 </div>
               </div>
