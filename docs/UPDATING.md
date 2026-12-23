@@ -38,18 +38,21 @@ It writes every game's copy (`art/pipeline/README.md`).
 ## 3. Tears of Babylon (Godot 4.7.2)
 
 - `tools\win\tob_check.cmd` imports and runs the tests; `tmp\tob_check.log` ends with `DONE 0`.
-- **(owner)** `./deploy-game.sh` in the plugin: zone server, client, launcher, publish. Delete `build/` afterwards.
+- **(owner)** `./deploy-game.sh` in the plugin: zone server, client, launcher, publish. It uploads only the pieces of
+  the game that changed (TEARS_OF_BABYLON.md §3) and deletes its `build/` once that is live. It needs about 12 GB free on C:.
 
 ## 4. RaysSpaceSim (Unreal 5.8)
 
-- **(owner)** compiles, and releases with `./deploy-game.sh` in the plugin.
+- **(owner)** compiles, and releases with `./deploy-game.sh` in the plugin. Players download only what changed (RAYSSPACESIM.md §2).
+- After changing the launcher: `python scripts\launcher_check\launcher_check.py` in the plugin.
 - New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed** (RAYSSPACESIM.md §7.1). An editor import is one
   body a session, and hair stalls 12-25 minutes while shaders compile: leave it alone.
 - Never start an import from a Slate tick callback, nor hold a UWorld in Python across a level load.
 
 ## 5. City Builder (Unity)
 
-`scripts\build.cmd`, then `scripts\check_build.cmd` and a look at its pictures, then `scripts\publish_release.py` (CITY_BUILDER.md §4). It uses the PC's Unity Personal licence.
+`scripts\build.cmd`, then `scripts\check_build.cmd` and a look at its pictures, then `scripts\publish_release.py` (CITY_BUILDER.md §4). It uses
+the PC's Unity Personal licence. After the art files changed: `scripts\check_build.cmd "" -cbStyles all`, which loads every hairstyle too.
 
 ## 6. What is kept of old releases
 
@@ -70,7 +73,7 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 |---|---|
 | Docker's disk file (`docker_data.vhdx`): every build writes gigabytes into it | The deploy scripts run `scripts/docker-tidy.sh` before and after a build: it removes what nothing uses and tells the file which of its space is free, so the next build reuses it. Run it by hand after other Docker work |
 | The same file never gets smaller by itself | After removing something big: **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
-| `plugins\tears_of_babylon\build` and `plugins\city_builder\build` after a release | Delete it once published; the next release makes it again |
+| `plugins\city_builder\build` after a release | Delete it once published; the next release makes it again. Tears of Babylon's deletes itself |
 | `art\snapshots`: copies of masters before a change | Move to `F:\Bacon8_archive\snapshots` once the change has been seen in every game |
 | Unreal's `Intermediate` folders: the engine's about 60 GB, the game's about 30 GB | Regenerable, but the next build is hours. Keep the game's `Intermediate\Build\Linux` |
 | WSL crash dumps, `%TEMP%\wsl-crashes` | Delete |
