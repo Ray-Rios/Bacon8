@@ -25,7 +25,7 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
       true ->
         # Load users for admin
         users = Accounts.list_users()
-        default_role = Bacon8.Settings.get_option("default_user_role", "member")
+        default_role = Bacon8.Settings.get_default_user_role()
         
         {:ok, assign(socket, 
           users: users, 
@@ -41,18 +41,23 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
     require Logger
     Logger.info("Changing default role to: #{inspect(role)}")
     
-    case Bacon8.Settings.set_option("default_user_role", role) do
+    case Bacon8.Settings.set_default_user_role(role) do
       {:ok, option} ->
         Logger.info("Successfully updated default role: #{inspect(option)}")
         {:noreply, assign(socket, default_role: role) |> put_flash(:info, "Default role updated to #{role}")}
-      {:error, changeset} ->
-        Logger.error("Failed to set default role: #{inspect(changeset)}")
+      {:error, reason} ->
+        Logger.error("Failed to set default role: #{inspect(reason)}")
         {:noreply, put_flash(socket, :error, "Failed to update default role")}
     end
   end
 
+  # Your own account isn't managed here (the page draws no buttons for it): an admin who locks themselves out, or takes
+  # their own role away, may leave the site with nobody to let them back in.
   @impl true
-  def handle_event("change_role", %{"role" => role, "user_id" => user_id}, socket) do
+  def handle_event(event, %{"user_id" => id}, %{assigns: %{current_user: %{id: id}}} = socket) when event in ~w(change_role toggle_status delete_user confirm_delete),
+    do: {:noreply, put_flash(socket, :error, "You can't do that to your own account.")}
+
+  def handle_event("change_role", %{"role" => role, "user_id" => user_id}, socket) when role in ~w(admin gm editor moderator member guest banned) do
     require Logger
     Logger.info("Changing user role. User ID: #{user_id}, New Role: #{role}")
     
@@ -69,6 +74,8 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
         {:noreply, put_flash(socket, :error, "Failed to update user role")}
     end
   end
+
+  def handle_event("change_role", _params, socket), do: {:noreply, put_flash(socket, :error, "There is no such role.")}
 
   @impl true
   def handle_event("toggle_status", %{"user_id" => user_id}, socket) do
@@ -149,10 +156,6 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
                 >
                   <option value="guest" selected={@default_role == "guest"}>Guest</option>
                   <option value="member" selected={@default_role == "member"}>Member</option>
-                  <option value="moderator" selected={@default_role == "moderator"}>Moderator</option>
-                  <option value="editor" selected={@default_role == "editor"}>Editor</option>
-                  <option value="gm" selected={@default_role == "gm"}>GM</option>
-                  <option value="admin" selected={@default_role == "admin"}>Admin</option>
                 </select>
                 <span class="text-xs text-gray-400">Currently set to: <strong><%= String.capitalize(@default_role) %></strong></span>
               </div>

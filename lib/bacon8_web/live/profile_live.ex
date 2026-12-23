@@ -33,7 +33,7 @@ defmodule Bacon8Web.ProfileLive do
       previous_avatars = Bacon8.Uploads.list_user_uploads(current_user.id, "avatar")
 
       # Load data usage
-      data_usage = Bacon8.Files.get_user_data_usage(current_user.id)
+      data_usage = Bacon8.Drive.allowance(current_user)
 
       socket = 
         assign(socket,
@@ -607,11 +607,11 @@ defmodule Bacon8Web.ProfileLive do
                   <div class="mt-6 pt-6 border-t border-gray-700">
                     <h4 class="text-sm font-medium text-gray-400 mb-2">Storage Usage</h4>
                     <div class="w-full bg-gray-700 rounded-full h-2.5 mb-1">
-                      <div class="bg-blue-600 h-2.5 rounded-full" style={"width: #{min((@data_usage.total_size_bytes / @data_usage.limit) * 100, 100)}%"}></div>
+                      <div class="bg-blue-600 h-2.5 rounded-full" style={"width: #{storage_percent(@data_usage)}%"}></div>
                     </div>
                     <div class="flex justify-between text-xs text-gray-400">
-                      <span><%= Bacon8.Files.format_file_size(@data_usage.total_size_bytes) %></span>
-                      <span><%= Bacon8.Files.format_file_size(@data_usage.limit) %></span>
+                      <span><%= Bacon8.Uploads.format_bytes(@data_usage.bytes_used) %></span>
+                      <span><%= if @data_usage.quota_bytes == :unlimited, do: "No limit", else: Bacon8.Uploads.format_bytes(@data_usage.quota_bytes) %></span>
                     </div>
                   </div>
                 </div>
@@ -1217,6 +1217,9 @@ defmodule Bacon8Web.ProfileLive do
     </div>
     """
   end
+
+  defp storage_percent(%{quota_bytes: q, bytes_used: b}) when is_integer(q) and q > 0, do: min(b / q * 100, 100)
+  defp storage_percent(_), do: 0
 
   defp error_to_string(:too_large), do: "Too large"
   defp error_to_string(:too_many_files), do: "You have selected too many files"

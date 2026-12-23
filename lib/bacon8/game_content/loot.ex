@@ -14,6 +14,10 @@ defmodule Bacon8.GameContent.Loot do
         "coins": [0, 3]           copper, times the level
       }
 
+  An entry may name a kind of item by its worth instead of one item: `{"any": "gun", "value": [600, 1500]}`. The hub doesn't
+  know every game's items, so a roll here gives it as `"any gun 600-1500"`; the game picks which (Tears of Babylon's
+  `loot.gd`, which rolls these tables itself, on its zone servers).
+
   `roll/4` gives `%{items: [%{item_id, quantity}], coins: n}`. Options:
 
     * `:chance_mult` (1.0) - every chance is multiplied by it (capped at 1) and the pool's empty
@@ -88,7 +92,7 @@ defmodule Bacon8.GameContent.Loot do
   defp do_roll(%{} = t, ctx, depth) do
     always =
       for e <- list(t["always"]), item_ok?(e, ctx), :rand.uniform() < min(1.0, num(e["chance"], 1.0) * ctx.mult) do
-        %{item_id: e["item"], quantity: qty(e["qty"])}
+        %{item_id: item(e), quantity: qty(e["qty"])}
       end
 
     pool = Enum.filter(list(t["pool"]), &(item_ok?(&1, ctx) and level_ok?(&1, ctx.level)))
@@ -101,7 +105,7 @@ defmodule Bacon8.GameContent.Loot do
         weighted = [{nil, empty} | Enum.map(pool, &{&1, max(0.0, num(&1["weight"], 1.0))})]
 
         for _ <- 1..rolls(t["rolls"])//1, e <- [pick(weighted)], e != nil do
-          %{item_id: e["item"], quantity: qty(e["qty"])}
+          %{item_id: item(e), quantity: qty(e["qty"])}
         end
       end
 
@@ -135,7 +139,15 @@ defmodule Bacon8.GameContent.Loot do
   defp between({a, a}), do: a
   defp between({a, b}), do: a + :rand.uniform(b - a + 1) - 1
 
+  defp item(%{"item" => id}), do: id
+
+  defp item(%{"any" => kind} = e) do
+    {lo, hi} = span(e["value"])
+    "any #{kind} #{lo}-#{hi}"
+  end
+
   defp item_ok?(%{"item" => id}, ctx) when is_binary(id), do: ctx.ok.(id)
+  defp item_ok?(%{"any" => kind}, _ctx) when is_binary(kind), do: true
   defp item_ok?(_, _), do: false
 
   defp level_ok?(e, level), do: level >= to_int(e["min_level"], 1) and level <= to_int(e["max_level"], 1_000)

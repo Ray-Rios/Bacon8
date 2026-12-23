@@ -115,7 +115,8 @@ defmodule Bacon8.Plugin do
   @callback on_activate() :: :ok | {:error, term()}
   @callback on_deactivate() :: :ok
   @callback hub_event(tuple()) :: :ok                     # see "Hub events"
-  # Hooks (see "Site plugins" below): retains_user_data?/1, storage_refs/0,
+  # Hooks (see "Site plugins" below): retains_user_data?/1, storage_refs/0, upload_usage/1,
+  # private_upload?/1, may_read_upload?/2, private_models/0,
   # raw_body_paths/0, nav_links/1, profile_tabs/1, admin_tools/0, admin_dashboard/0
 end
 ```

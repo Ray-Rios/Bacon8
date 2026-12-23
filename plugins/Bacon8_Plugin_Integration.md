@@ -261,6 +261,11 @@ define**; it does not interpret them. Typical split: `stats` = numbers that chan
 | POST | `/characters` | `{ "name": "...", "stats": {...}, "settings": {...} }` |
 | GET / PUT / DELETE | `/characters/:id` | PUT takes any of `name`, `stats`, `settings` |
 | PUT | `/characters/:id/instance_location` | the server sets `{instance_id, location}`; a player token may only clear it |
+| POST | `/characters/:id/pvp` | `{ "on": true }`: the PvP switch, player (own) or server (+`user_id`) |
+
+**PvP** is one switch a character, the hub's, so every game keeps the same rule: ten minutes between uses. Each character has
+`"pvp": {"on", "ready_in"}` (seconds until it may be used again). Too soon answers `409` with the same `pvp` and a `message` to
+show. Your server asks with its key and decides who may hurt whom from the answer, never from what a client says.
 
 Responses wrap the record: `{ "success": true, "character": { "id", "name", "stats", "settings",
 "instance_id", "instance_location", "last_played_at", ... } }`.
@@ -362,6 +367,8 @@ All callbacks are optional except the four set by `use Bacon8.Plugin` (`slug`, `
 | `game_stats/0` | `%{online, zones: [%{name, online, players}], current_players, total_players?}` or nil | Live numbers for the front page; keep it cheap, it is called every few seconds |
 | `retains_user_data?/1` | boolean | True if you keep records that must outlive an account (orders, a ledger): the hub then anonymises instead of deleting |
 | `storage_refs/0` | blob SHA-256 list | Files you store outside the drive that its garbage collector must keep |
+| `upload_usage/1` | bytes | What a user's uploads to you take, counted against their storage |
+| `private_upload?/1`, `may_read_upload?/2` | boolean | Which paths under `/uploads` are yours to guard, and whether a user (or nil) may read one. The hub refuses the rest |
 | `raw_body_paths/0` | path prefixes | Paths whose raw request body you need (signed webhooks) |
 | `private_models/0` | paths under `priv/static/models`, a folder ending in `/` | Models `/models` must refuse, because you hand them out another way (a licence that forbids plain downloads). Holds while you are installed, active or not |
 | `hub_event/1` | `:ok` | Hub events (below) |

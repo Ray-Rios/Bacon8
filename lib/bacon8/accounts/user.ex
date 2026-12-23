@@ -1,6 +1,5 @@
 defmodule Bacon8.Accounts.User do
   use Ecto.Schema
-  use Arc.Ecto.Schema
   import Ecto.Changeset
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -16,7 +15,7 @@ defmodule Bacon8.Accounts.User do
     field :avatar_shape, :string, default: "circle"
     field :avatar_color, :string, default: "#3B82F6"
     field :avatar_opacity, :integer, default: 100
-    field :avatar_file, Bacon8.Avatar.Type
+    field :avatar_file, :string
     field :avatar_url, :string
     field :is_online, :boolean, default: false
     field :is_admin, :boolean, default: false
@@ -222,8 +221,7 @@ defmodule Bacon8.Accounts.User do
   # Avatar changeset
   def avatar_changeset(user, attrs) do
     user
-    |> cast(attrs, [:avatar_shape, :avatar_color, :avatar_opacity, :avatar_url])
-    |> cast_attachments(attrs, [:avatar_file])
+    |> cast(attrs, [:avatar_shape, :avatar_color, :avatar_opacity, :avatar_url, :avatar_file])
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
   end
 

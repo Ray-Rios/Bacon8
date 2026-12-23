@@ -44,7 +44,7 @@ practical: each subsystem says what it is and roughly what removing it costs.
 | **Chat** | Phoenix Channels with presence, optional Redis bridge for cross-pod delivery | `lib/bacon8_web/channels`, `redis_pubsub.ex` |
 | **Desktop UI** | A taskbar-and-windows shell rendered as a global `live_component` on every authenticated page — not a route | `lib/bacon8/desktop`, `desktop_live.ex` |
 | **Scheduler** | Recurring events, manual run/pause/resume, and a secret-authenticated webhook trigger | `lib/bacon8/scheduler` |
-| **Files & media** | The drive (per-user storage with quotas, storage tiers and share links), uploads via Arc, image processing, avatars | `lib/bacon8/drive`, `files`, `media_processor.ex` |
+| **Files & media** | The drive (per-user storage with quotas, storage tiers and share links), uploads, image processing, avatars | `lib/bacon8/drive`, `uploads.ex`, `media_processor.ex` |
 | **Notifications & email** | Swoosh + SMTP, HTML templates, delivery logging | `lib/bacon8/email`, `notifications` |
 | **Moderation & audit** | Audit log, moderation queue, admin LiveViews | `lib/bacon8/moderation`, `audit.ex` |
 | **Games platform** | Games, characters, the game-server registry, single-session claims, client releases and launcher downloads. Game-specific features come from plugins. **Its own database.** | `lib/bacon8/games` |

@@ -347,25 +347,8 @@ defmodule ChatChannelsWeb.ChatLive do
                 else
                   case ChatChannels.create_message(user, channel.id, %{content: content, parent_id: reply_to_id}) do
                     {:ok, message} ->
-                      # Process uploaded files for reply
-                      # Note: consume_uploaded_entries requires {:ok, value} return
-                      consume_uploaded_entries(socket, :reply_attachment, fn %{path: path}, entry ->
-                        context = "forum/#{channel.id}/messages/#{message.id}"
-                        case Bacon8.Uploads.upload_file(user, path, entry, context: context) do
-                          {:ok, url_path} ->
-                            case ChatChannels.create_message_attachment(message, %{
-                              "filename" => entry.client_name,
-                              "content_type" => entry.client_type,
-                              "file_size" => entry.client_size,
-                              "file" => url_path,
-                              "user_id" => user.id
-                            }) do
-                              {:ok, attachment} -> {:ok, {:success, attachment}}
-                              {:error, reason} -> {:ok, {:error, reason}}
-                            end
-                          {:error, reason} -> {:ok, {:error, reason}}
-                        end
-                      end)
+                      results = attach_files(socket, :reply_attachment, user, channel, message)
+
                       
                       # Re-fetch message to get attachments
                       message = case ChatChannels.get_message(message.id) do
@@ -380,7 +363,7 @@ defmodule ChatChannelsWeb.ChatLive do
                       {:noreply, 
                        socket 
                        |> assign(replying_to_message_id: nil, reply_message_content: "")
-                       |> put_flash(:info, "Reply sent")}
+                       |> flash_files(results, "Reply sent")}
                     {:error, :rate_limited} ->
                       {:noreply, put_flash(socket, :error, "You're sending messages too quickly.")}
                     {:error, _} ->
@@ -469,26 +452,8 @@ defmodule ChatChannelsWeb.ChatLive do
 
           case ChatChannels.update_message_by_user(user, message, %{content: content}) do
             {:ok, updated_message} ->
-              # Process uploaded files for edit
-              # Note: consume_uploaded_entries requires {:ok, value} return
-              consume_uploaded_entries(socket, :edit_attachment, fn %{path: path}, entry ->
-                context = "forum/#{channel.id}/messages/#{updated_message.id}"
-                case Bacon8.Uploads.upload_file(user, path, entry, context: context) do
-                  {:ok, url_path} ->
-                    case ChatChannels.create_message_attachment(updated_message, %{
-                      "filename" => entry.client_name,
-                      "content_type" => entry.client_type,
-                      "file_size" => entry.client_size,
-                      "file" => url_path,
-                      "user_id" => user.id
-                    }) do
-                      {:ok, attachment} -> {:ok, {:success, attachment}}
-                      {:error, reason} -> {:ok, {:error, reason}}
-                    end
-                  {:error, reason} -> {:ok, {:error, reason}}
-                end
-              end)
-              
+              results = attach_files(socket, :edit_attachment, user, channel, updated_message)
+
               # Re-fetch message to get attachments
               updated_message = case ChatChannels.get_message(updated_message.id) do
                 nil -> updated_message # Should not happen, but fallback to current struct
@@ -502,7 +467,7 @@ defmodule ChatChannelsWeb.ChatLive do
               socket = 
                 socket 
                 |> assign(editing_message_id: nil, editing_message_content: "") 
-                |> put_flash(:info, "Message updated")
+                |> flash_files(results, "Message updated")
               
               {:noreply, socket}
 
@@ -1855,30 +1820,35 @@ defmodule ChatChannelsWeb.ChatLive do
     """
   end
 
-  # Authorization helper - check if user can access a channel
-  defp can_access_channel?(channel, user) do
-    require Logger
-    # Public channels are accessible to everyone
-    if !channel.is_private do
-      true
-    else
-      # Private channels require explicit permission
-      # Check is_admin field directly (it's a boolean field on the user)
-      is_admin = Map.get(user, :is_admin, false) == true
-      is_staff = Map.get(user, :role, nil) in ["admin", "gm", "editor"]
-      is_owner = Map.get(channel, :owner_id) == user.id
-      is_creator = Map.get(channel, :created_by_id) == user.id
-      
-      # Check if member and NOT banned
-      member = ChatChannels.get_channel_member(channel.id, user.id)
-      is_member = member != nil
-      is_banned = member && member.is_banned
-      
-      result = (is_admin || is_staff || is_owner || is_creator || is_member) && !is_banned
-      
-      Logger.info("can_access_channel? - Channel: #{channel.name}, User: #{user.email}, is_admin: #{is_admin}, is_staff: #{is_staff}, is_owner: #{is_owner}, is_creator: #{is_creator}, is_member: #{is_member}, is_banned: #{is_banned}, result: #{result}")
-      
-      result
+  defp can_access_channel?(channel, user), do: ChatChannels.can_access_channel?(channel, user)
+
+  # The files of an upload onto a message, each `{:success, attachment}` or `{:error, reason}`. They count against their
+  # user's storage, and are read by whoever can read the channel (ChatChannels.Plugin.private_upload?/1 knows the path).
+  defp attach_files(socket, name, user, channel, message) do
+    consume_uploaded_entries(socket, name, fn %{path: path}, entry ->
+      size = File.stat!(path).size
+
+      result =
+        with true <- Bacon8.Drive.room_for?(user, size) || {:error, "Your storage is full"},
+             {:ok, url} <- Bacon8.Uploads.upload_file(user, path, entry, context: "forum/#{channel.id}/messages/#{message.id}"),
+             {:ok, attachment} <-
+               ChatChannels.create_message_attachment(message, %{
+                 "filename" => entry.client_name,
+                 "content_type" => entry.client_type,
+                 "file_size" => size,
+                 "file" => url,
+                 "user_id" => user.id
+               }),
+             do: {:success, attachment}
+
+      {:ok, result}
+    end)
+  end
+
+  defp flash_files(socket, results, said) do
+    case for {:error, reason} <- results, do: reason do
+      [] -> put_flash(socket, :info, said)
+      [reason | _] -> put_flash(socket, :error, "A file wasn't attached: #{if is_binary(reason), do: reason, else: "it couldn't be saved"}")
     end
   end
 
@@ -2019,34 +1989,8 @@ defmodule ChatChannelsWeb.ChatLive do
       # 1. Create the message record first so we have a message id to attach files under
       case ChatChannels.create_message(user, channel.id, %{content: content}, allow_empty: allow_empty?) do
         {:ok, message} ->
-          # 2. Process uploaded files and attach them to the created message
-          # Note: consume_uploaded_entries requires {:ok, value} or {:postpone, value} return
-          # So we wrap errors in {:ok, {:error, reason}} and filter them later
-          results = consume_uploaded_entries(socket, :forum_attachment, fn %{path: path}, entry ->
-            case Bacon8.Files.check_storage_limit(user, entry.client_size) do
-              :ok ->
-                context = "forum/#{channel.id}/messages/#{message.id}"
-                case Bacon8.Uploads.upload_file(user, path, entry, context: context) do
-                  {:ok, url_path} ->
-                    # Create message attachment (channel_id is populated inside helper)
-                    case ChatChannels.create_message_attachment(message, %{
-                      "filename" => entry.client_name,
-                      "content_type" => entry.client_type,
-                      "file_size" => entry.client_size,
-                      "file" => url_path,
-                      "user_id" => user.id
-                    }) do
-                      {:ok, attachment} -> {:ok, {:success, attachment}}
-                      {:error, reason} -> {:ok, {:error, reason}}
-                    end
-
-                  {:error, reason} ->
-                    {:ok, {:error, reason}}
-                end
-              {:error, reason} ->
-                {:ok, {:error, reason}}
-            end
-          end)
+          # 2. The files go up and onto it
+          results = attach_files(socket, :forum_attachment, user, channel, message)
 
           # Check for errors (wrapped in {:error, reason} inside the result)
           upload_errors = Enum.filter(results, fn

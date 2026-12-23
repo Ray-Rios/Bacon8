@@ -112,7 +112,8 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 | Building pieces, placements, item/creature/zone definitions and the 100-slot bank are hub services every game shares (`Bacon8.Building`, `GameContent`, `GameBank`). Bacon World's Studio edits its own rows of the same tables. | One catalogue, one set of rules. |
 | Each download game has its own page in code (`Bacon8Web.Components.GamePage`): pitch, pictures, requirements, and the live build's size. Browser games open the game. | A CMS page can't show whether a build is live. |
 | Deployments and client releases keep the live build and one previous one (`Releases.@keep_others`, each `deploy-game.sh`'s `KEEP_OTHERS`, `bacon8:previous`), and every deploy script clears Docker before and after (`scripts/docker-tidy.sh`). | Disk; each build is gigabytes, and Docker's file on C: only grows. |
-| Both launchers ask where the game goes, show where it is, and can move it. | |
+| The download games' launchers ask where the game goes, show where it is, and can move it. RaysSpaceSim's and City Builder's are one program with one file of differences (`Game.cs`); City Builder's needs an account only to download, never to play. | |
+| **PvP is one switch a character, kept by the hub** (`Bacon8.Games.Pvp`): off at first, and ten minutes between uses in every game. | So nobody turns it on for a blow and off again, nor gets round it in another game's client. |
 
 ### Rules shared by every game ("change one, change all")
 
@@ -441,8 +442,7 @@ README has the module reference.
 
 **VIP channels are not built.** The design: a nullable `required_entitlement` on channels; only admins create them; users
 without the entitlement don't see them in the listing query, and joining, history and the socket topic all check it on
-the server; attachments go through the authorising files controller, never `/uploads/...` (which is public by URL
-today, and blocks this).
+the server. Attachments are ready for it: `/uploads/...` refuses a chat attachment to anyone who can't open its channel.
 
 ---
 

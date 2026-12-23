@@ -417,6 +417,18 @@ defmodule Bacon8.Plugins do
   @doc "Files under /models that only their plugin may hand out (installed plugins': one switched off doesn't make them public)."
   def private_models, do: collect(installed(), :private_models, [])
 
+  @doc "The installed plugin that keeps this upload private (`Bacon8.Plugin.private_upload?/1`), or nil. One that fails to answer does."
+  def private_upload(segments), do: Enum.find(installed(), &(call(&1, :private_upload?, [segments]) != {:ok, false}))
+
+  def may_read_upload?(mod, segments, user), do: call(mod, :may_read_upload?, [segments, user]) == {:ok, true}
+
+  @doc "What a user has uploaded into plugins: `{bytes, files}`."
+  def upload_usage(user_id) do
+    for mod <- installed(), {:ok, {b, n}} <- [call(mod, :upload_usage, [user_id])], reduce: {0, 0} do
+      {bytes, files} -> {bytes + b, files + n}
+    end
+  end
+
   defp collect(mods, fun, args) do
     Enum.flat_map(mods, fn mod ->
       case call(mod, fun, args) do

@@ -61,6 +61,28 @@ defmodule Bacon8.Drive do
     }
   end
 
+  @doc """
+  What a user keeps on the site in all, against their one quota: the drive, their pages' pictures and files, and what they
+  attached in plugins (`Bacon8.Plugins.upload_usage/1`).
+  """
+  def allowance(%User{} = user) do
+    drive = get_usage(user.id)
+    {media, media_files} = Repo.one(from m in Bacon8.Content.UserMedia, where: m.user_id == ^user.id, select: {coalesce(sum(m.file_size), 0), count()})
+    {attached, attached_files} = Bacon8.Plugins.upload_usage(user.id)
+
+    %{
+      bytes_used: drive.bytes_used + to_int(media) + attached,
+      file_count: drive.file_count + media_files + attached_files,
+      quota_bytes: quota_bytes(user)
+    }
+  end
+
+  @doc "Whether something of `size` bytes still fits a user's allowance, for the uploads that don't go into the drive."
+  def room_for?(%User{} = user, size) do
+    a = allowance(user)
+    Policy.fits?(a.quota_bytes, a.bytes_used, size)
+  end
+
   def get_usage(user_id) do
     Repo.get(Usage, user_id) || %Usage{user_id: user_id, bytes_used: 0, file_count: 0}
   end

@@ -1,6 +1,5 @@
 defmodule ChatChannels.Message do
   use Ecto.Schema
-  use Arc.Ecto.Schema
   import Ecto.Changeset
 
   @primary_key {:id, :binary_id, autogenerate: true}

@@ -133,6 +133,21 @@ defmodule ChatChannels do
     Repo.get(Channel, id)
   end
 
+  @doc """
+  May this user read a channel? A public one, anyone; a private one, staff, its owner, whoever made it and its members, unless
+  banned from it. The files attached in it go by the same rule (`ChatChannels.Plugin.may_read_upload?/2`).
+  """
+  def can_access_channel?(%Channel{is_private: private}, _user) when private != true, do: true
+
+  def can_access_channel?(%Channel{} = channel, %{id: user_id} = user) do
+    member = get_channel_member(channel.id, user_id)
+
+    (Map.get(user, :is_admin) == true or Map.get(user, :role) in ["admin", "gm", "editor"] or channel.owner_id == user_id or
+       channel.created_by_id == user_id or member != nil) and not (member != nil and member.is_banned == true)
+  end
+
+  def can_access_channel?(_, _), do: false
+
   def create_channel(attrs \\ %{}) do
     # Set position to be last
     max_position = from(c in Channel, select: max(c.position)) |> Repo.one() || 0

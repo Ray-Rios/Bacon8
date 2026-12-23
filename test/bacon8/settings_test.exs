@@ -24,8 +24,12 @@ defmodule Bacon8.SettingsTest do
 
   test "the default user role setting works" do
     assert Settings.get_default_user_role() == "member"
-    assert {:ok, _} = Settings.set_default_user_role("moderator")
-    assert Settings.get_default_user_role() == "moderator"
+    assert {:ok, _} = Settings.set_default_user_role("guest")
+    assert Settings.get_default_user_role() == "guest"
+    # everybody who signs up gets it: never staff, whoever put it there
+    for role <- ~w(admin gm editor moderator), do: assert({:error, :invalid_role} = Settings.set_default_user_role(role))
+    {:ok, _} = Settings.set_option("default_user_role", "admin")
+    assert Settings.get_default_user_role() == "member"
     assert {:error, :invalid_role} = Settings.set_default_user_role("superuser")
   end
 end

@@ -182,6 +182,38 @@ defmodule Bacon8Web.Api.GamesController do
     end
   end
 
+  # POST /api/games/:game_slug/characters/:id/pvp  {"on": true | false}
+  #
+  # 409 while its waiting time runs (Bacon8.Games.Pvp), with the time left in
+  # `pvp.ready_in` and a message to show the player as it is.
+  def set_pvp(conn, %{"game_slug" => slug, "id" => id, "on" => on?} = params) when is_boolean(on?) do
+    with {:ok, game} <- fetch_game(slug),
+         {:ok, user_id} <- resolve_user_id(conn, params),
+         %Games.GameCharacter{} = character <- Games.get_owned_character(game.id, user_id, id) do
+      case Games.Pvp.set(character, on?) do
+        {:ok, c} ->
+          json(conn, %{success: true, pvp: Games.Pvp.json(c)})
+
+        {:error, {:wait, seconds}} ->
+          conn
+          |> put_status(:conflict)
+          |> json(%{
+            success: false,
+            message: "You can change PvP again in #{Games.Pvp.clock(seconds)}.",
+            pvp: %{on: not on?, ready_in: seconds}
+          })
+
+        {:error, :not_found} ->
+          error_response(conn, 404, "Character not found")
+      end
+    else
+      {:error, status, message} -> error_response(conn, status, message)
+      nil -> error_response(conn, 404, "Character not found")
+    end
+  end
+
+  def set_pvp(conn, _params), do: error_response(conn, 422, "on must be true or false")
+
   # PUT /api/games/:game_slug/characters/:id/instance_location
   #
   # Resume-in-instance (2026-10-09). An instance server writes
@@ -545,6 +577,7 @@ defmodule Bacon8Web.Api.GamesController do
       name: character.name,
       stats: character.stats,
       settings: character.settings,
+      pvp: Games.Pvp.json(character),
       # Resume-in-instance: non-null means "the last session ended inside this
       # instance" - the client routes the next login there.
       instance_id: character.instance_id,

@@ -22,7 +22,7 @@ defmodule ChatChannels.Plugin do
   import Ecto.Query, only: [from: 2]
 
   alias Bacon8.Repo
-  alias ChatChannels.{Message, Reaction}
+  alias ChatChannels.{Message, MessageAttachment, Reaction}
 
   @impl true
   def mount, do: "chat"
@@ -46,6 +46,28 @@ defmodule ChatChannels.Plugin do
 
   @impl true
   def admin_nav, do: [%{label: "Custom emojis", path: "/admin/chat_channels/custom-emojis", icon: "😀"}]
+
+  # What was attached in a private channel is read by those who can read the channel (chat_live.ex keeps it under
+  # <user>/forum/<channel>/messages/<message>/). A channel that is gone counts as private: nobody's.
+  @impl true
+  def private_upload?([_user, "forum", channel | _]), do: not match?(%{is_private: p} when p != true, channel(channel))
+  def private_upload?(_), do: false
+
+  @impl true
+  def may_read_upload?([_user, "forum", channel | _], user), do: ChatChannels.can_access_channel?(channel(channel), user)
+
+  defp channel(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> ChatChannels.get_channel(id)
+      :error -> nil
+    end
+  end
+
+  @impl true
+  def upload_usage(user_id) do
+    {bytes, files} = Repo.one(from(a in MessageAttachment, where: a.user_id == ^user_id, select: {type(coalesce(sum(a.file_size), 0), :integer), count()}))
+    {bytes, files}
+  end
 
   # A user was banned or deleted: what they wrote goes with them. Called by the hub
   # inside the account's transaction, so a failure rolls the whole removal back.

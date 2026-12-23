@@ -55,6 +55,11 @@ defmodule Bacon8.Games.GameCharacter do
     field :instance_id, :binary_id
     field :instance_location, :map
 
+    # The PvP switch and when it was last used. Not castable either: a player's
+    # own update would get round its waiting time. Written by Games.Pvp only.
+    field :pvp_flagged, :boolean, default: false
+    field :pvp_changed_at, :utc_datetime
+
     belongs_to :game, Bacon8.Games.Game
 
     timestamps(type: :utc_datetime)

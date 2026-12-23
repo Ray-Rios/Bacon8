@@ -4,6 +4,9 @@ defmodule Bacon8.Emails do
   defp from_email, do: System.get_env("FROM_EMAIL") || "no-reply@bacon8.net"
   defp from_name, do: System.get_env("FROM_NAME") || "Bacon8"
 
+  # A name is whatever the person signing up typed, and the letter goes to the address they typed: no markup of theirs in it.
+  defp h(text), do: text |> to_string() |> Plug.HTML.html_escape()
+
   # Where replies go when the sender is a no-reply address (e.g. support@).
   # Unset or empty: no Reply-To header.
   defp put_reply_to(email) do
@@ -69,10 +72,10 @@ defmodule Bacon8.Emails do
                 <h1>Bacon<span class="rainbow-text">8</span> Password Reset</h1>
             </div>
             <div class="content">
-                <p>Hi #{user.name || "there"},</p>
+                <p>Hi #{h(user.name || "there")},</p>
                 <p>You recently requested to reset your password for your Bacon8 account. Click the button below to reset it:</p>
                 <p style="text-align: center;">
-                    <a href="#{reset_url}" class="button">Reset Password</a>
+                    <a href="#{h(reset_url)}" class="button">Reset Password</a>
                 </p>
                 <p><strong>This link expires in 1 hour.</strong></p>
                 <p>If you did not request a password reset, please ignore this email or contact support if you have questions.</p>
@@ -80,7 +83,7 @@ defmodule Bacon8.Emails do
             </div>
             <div class="footer">
                 <p>If you're having trouble clicking the button, copy and paste the URL below into your web browser:</p>
-                <p style="word-break: break-all;">#{reset_url}</p>
+                <p style="word-break: break-all;">#{h(reset_url)}</p>
             </div>
         </div>
     </body>
@@ -140,9 +143,9 @@ defmodule Bacon8.Emails do
                 <h1>Welcome to Bacon<span class="rainbow-text">8</span>!</h1>
             </div>
             <div class="content">
-                <p>Hi #{user.name},</p>
+                <p>Hi #{h(user.name || "there")},</p>
                 <p>Welcome to Bacon8! Please verify your email address by entering this code:</p>
-                <div class="code">#{verification_code}</div>
+                <div class="code">#{h(verification_code)}</div>
                 <p>This code expires in 24 hours.</p>
                 <p>If you didn't create an account, please ignore this email.</p>
                 <p>Thanks,<br>The Bacon8 Team</p>
@@ -158,7 +161,7 @@ defmodule Bacon8.Emails do
 
   defp verification_text_body(user, verification_code) do
     """
-    Hi #{user.name},
+    Hi #{user.name || "there"},
 
     Welcome to Bacon8! Please verify your email address by entering this code:
 

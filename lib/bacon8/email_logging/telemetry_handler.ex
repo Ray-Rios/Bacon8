@@ -11,6 +11,17 @@ defmodule Bacon8.EmailLogging.TelemetryHandler do
     )
   end
 
+  # What a letter lets its reader do is theirs alone: the log keeps the letter without the reset link's token and the code.
+  @doc false
+  def without_keys(nil), do: nil
+
+  def without_keys(body) do
+    body
+    |> String.replace(~r/token=[^\s"'<>&]+/, "token=[not kept]")
+    |> String.replace(~r/(<div class="code">)[^<]*/, "\\1[not kept]")
+    |> String.replace(~r/(entering this code:\s+)[A-Za-z0-9-]+(\s)/, "\\1[not kept]\\2")
+  end
+
   def handle_event([:swoosh, :deliver, :stop], _measurements, metadata, _config) do
     email = metadata.email
     
@@ -35,8 +46,8 @@ defmodule Bacon8.EmailLogging.TelemetryHandler do
       to: to,
       from: from,
       subject: email.subject,
-      html_body: email.html_body,
-      text_body: email.text_body,
+      html_body: without_keys(email.html_body),
+      text_body: without_keys(email.text_body),
       provider: Atom.to_string(email.provider_options[:adapter] || :unknown),
       status: status,
       error: error,

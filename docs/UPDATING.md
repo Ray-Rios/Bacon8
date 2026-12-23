@@ -51,8 +51,8 @@ It writes every game's copy (`art/pipeline/README.md`).
 
 ## 5. City Builder (Unity)
 
-`scripts\build.cmd`, then `scripts\check_build.cmd` and a look at its pictures, then `scripts\publish_release.py` (CITY_BUILDER.md §4). It uses
-the PC's Unity Personal licence. After the art files changed: `scripts\check_build.cmd "" -cbStyles all`, which loads every hairstyle too.
+`scripts\build.cmd`, then `scripts\check_build.cmd` and a look at its pictures. **(owner)** `./deploy-game.sh` in the plugin builds,
+checks and publishes the game and its launcher (CITY_BUILDER.md §4). It uses the PC's Unity Personal licence. After the art files changed: `scripts\check_build.cmd "" -cbStyles all`, which loads every hairstyle too.
 
 ## 6. What is kept of old releases
 
@@ -73,7 +73,7 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 |---|---|
 | Docker's disk file (`docker_data.vhdx`): every build writes gigabytes into it | The deploy scripts run `scripts/docker-tidy.sh` before and after a build: it removes what nothing uses and tells the file which of its space is free, so the next build reuses it. Run it by hand after other Docker work |
 | The same file never gets smaller by itself | After removing something big: **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
-| `plugins\city_builder\build` after a release | Delete it once published; the next release makes it again. Tears of Babylon's deletes itself |
+| `plugins\city_builder\build` after a build by hand | Delete it; `deploy-game.sh` clears its own, as Tears of Babylon's does |
 | `art\snapshots`: copies of masters before a change | Move to `F:\Bacon8_archive\snapshots` once the change has been seen in every game |
 | Unreal's `Intermediate` folders: the engine's about 60 GB, the game's about 30 GB | Regenerable, but the next build is hours. Keep the game's `Intermediate\Build\Linux` |
 | WSL crash dumps, `%TEMP%\wsl-crashes` | Delete |

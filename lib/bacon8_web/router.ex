@@ -352,6 +352,8 @@ defmodule Bacon8Web.Router do
     post "/:game_slug/characters/:id/claim", Api.GamesController, :claim_character
     post "/:game_slug/characters/:id/release", Api.GamesController, :release_character
     put "/:game_slug/characters/:id/instance_location", Api.GamesController, :set_instance_location
+    # The PvP switch (Bacon8.Games.Pvp), by the player or by a game server for one.
+    post "/:game_slug/characters/:id/pvp", Api.GamesController, :set_pvp
 
     get "/:game_slug/characters/:id", Api.GamesController, :get_character
     put "/:game_slug/characters/:id", Api.GamesController, :update_character

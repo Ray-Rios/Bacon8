@@ -115,6 +115,9 @@ defmodule Bacon8Web.AdminLive.SQL do
 
   defp get_table_info(table_name) do
     try do
+      # (the name comes from the browser and goes into the count below)
+      if table_name not in Enum.map(get_tables(), & &1.name), do: raise("there is no table called that")
+
       # Get columns info
       columns_result = Ecto.Adapters.SQL.query!(Repo, """
         SELECT column_name, data_type, is_nullable, column_default, character_maximum_length
@@ -181,62 +184,32 @@ defmodule Bacon8Web.AdminLive.SQL do
     ([header] ++ rows) |> Enum.join("\n")
   end
 
-  defp execute_safe_query(query_string) do
-    # Only allow SELECT queries for safety
-    normalized_query = String.downcase(String.trim(query_string))
-    
-    cond do
-      String.starts_with?(normalized_query, "select") ->
-        try do
-          result = Ecto.Adapters.SQL.query!(Repo, query_string, [])
-          
-          formatted_results = %{
-            columns: result.columns,
-            rows: result.rows,
-            num_rows: result.num_rows
-          }
-          
-          {:ok, formatted_results}
-        rescue
-          e -> {:error, Exception.message(e)}
+  # Reading only, and Postgres is what holds it to that: the query runs in a READ ONLY transaction (`SELECT ... INTO`, a
+  # function that writes and the like are refused there), for ten seconds at most. The first word is checked for a kinder
+  # answer. (The driver runs one statement at a time.)
+  @max_rows 1_000
+  defp execute_safe_query(query) do
+    first = query |> String.downcase() |> String.split(~r/[^a-z]+/, parts: 2, trim: true) |> List.first()
+
+    if first in ~w(select show with table values explain) do
+      Repo.transaction(fn ->
+        Repo.query!("SET TRANSACTION READ ONLY")
+        Repo.query!("SET LOCAL statement_timeout = '10s'")
+
+        case Repo.query(query) do
+          {:ok, r} -> %{columns: r.columns || [], rows: (r.rows || []) |> Enum.take(@max_rows) |> Enum.map(&Enum.map(&1, fn v -> readable(v) end)), num_rows: r.num_rows}
+          {:error, e} -> Repo.rollback(Exception.message(e))
         end
-      
-      String.starts_with?(normalized_query, "show") ->
-        # Allow SHOW commands for PostgreSQL
-        try do
-          result = Ecto.Adapters.SQL.query!(Repo, query_string, [])
-          
-          formatted_results = %{
-            columns: result.columns,
-            rows: result.rows,
-            num_rows: result.num_rows
-          }
-          
-          {:ok, formatted_results}
-        rescue
-          e -> {:error, Exception.message(e)}
-        end
-      
-      String.starts_with?(normalized_query, "describe") or String.starts_with?(normalized_query, "\\d") ->
-        # Allow table descriptions
-        try do
-          result = Ecto.Adapters.SQL.query!(Repo, query_string, [])
-          
-          formatted_results = %{
-            columns: result.columns,
-            rows: result.rows,
-            num_rows: result.num_rows
-          }
-          
-          {:ok, formatted_results}
-        rescue
-          e -> {:error, Exception.message(e)}
-        end
-      
-      true ->
-        {:error, "Only SELECT, SHOW, and DESCRIBE queries are allowed for security reasons"}
+      end)
+    else
+      {:error, "Only queries that read are allowed: SELECT, WITH, TABLE, VALUES, SHOW and EXPLAIN"}
     end
   end
+
+  # an id comes from the database as its 16 bytes
+  defp readable(<<_::128>> = v), do: if(String.printable?(v), do: v, else: Ecto.UUID.load!(v))
+  defp readable(v) when is_binary(v), do: if(String.valid?(v), do: v, else: Base.encode16(v, case: :lower))
+  defp readable(v), do: v
 
   def render(assigns) do
     ~H"""
@@ -245,7 +218,7 @@ defmodule Bacon8Web.AdminLive.SQL do
           <div class="flex justify-between items-center mb-8">
             <h1 class="text-3xl font-bold text-white">SQL Management Console</h1>
             <div class="text-sm text-gray-400">
-              ⚠️ Only SELECT, SHOW, and DESCRIBE queries allowed
+              ⚠️ Reads only: SELECT, WITH, TABLE, VALUES, SHOW and EXPLAIN
             </div>
           </div>
           

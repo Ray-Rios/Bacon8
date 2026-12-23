@@ -58,14 +58,15 @@ defmodule Bacon8.Settings do
   Get the default user role for new registrations.
   """
   def get_default_user_role do
-    get_option("default_user_role", "member")
+    # (an older site may have kept a staff role here)
+    if get_option("default_user_role", "member") == "guest", do: "guest", else: "member"
   end
 
   @doc """
-  Set the default user role for new registrations.
+  Set the default user role for new registrations: `"member"` or `"guest"`. Never staff: everybody who signs up gets it.
   """
   def set_default_user_role(role) when is_binary(role) do
-    if role in ["admin", "gm", "editor", "moderator", "member", "guest", "banned"] do
+    if role in ["member", "guest"] do
       set_option("default_user_role", role)
     else
       {:error, :invalid_role}
