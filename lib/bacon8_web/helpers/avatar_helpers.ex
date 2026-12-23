@@ -21,7 +21,7 @@ defmodule Bacon8Web.AvatarHelpers do
     
     # Safely get values whether user is a struct or a map
     shape = Map.get(user, :avatar_shape) || "circle"
-    color = Map.get(user, :avatar_color) || "#3B82F6"
+    color = if Bacon8.Accounts.User.colour?(Map.get(user, :avatar_color)), do: user.avatar_color, else: "#3B82F6"
     opacity = (Map.get(user, :avatar_opacity) || 100) / 100
     avatar_url = Map.get(user, :avatar_url)
     name = Map.get(user, :name)
@@ -73,31 +73,18 @@ defmodule Bacon8Web.AvatarHelpers do
   @doc """
   Converts a hex color to rgba string with given opacity.
   """
-  def hex_to_rgba(hex, opacity) when is_binary(hex) do
-    hex = String.trim_leading(hex, "#")
-    
-    {r, g, b} = case String.length(hex) do
-      3 ->
-        <<r::binary-size(1), g::binary-size(1), b::binary-size(1)>> = hex
-        {
-          String.to_integer(r <> r, 16),
-          String.to_integer(g <> g, 16),
-          String.to_integer(b <> b, 16)
-        }
-      6 ->
-        <<r::binary-size(2), g::binary-size(2), b::binary-size(2)>> = hex
-        {
-          String.to_integer(r, 16),
-          String.to_integer(g, 16),
-          String.to_integer(b, 16)
-        }
-      _ ->
-        {59, 130, 246}  # Default blue if invalid
+  def hex_to_rgba("#" <> hex, opacity), do: hex_to_rgba(hex, opacity)
+
+  def hex_to_rgba(<<r::binary-1, g::binary-1, b::binary-1>>, opacity), do: hex_to_rgba(r <> r <> g <> g <> b <> b, opacity)
+
+  def hex_to_rgba(<<_::binary-6>> = hex, opacity) do
+    # (never an exception: one person's odd colour would take down every page that shows them)
+    case Base.decode16(hex, case: :mixed) do
+      {:ok, <<r, g, b>>} -> "rgba(#{r}, #{g}, #{b}, #{opacity})"
+      :error -> hex_to_rgba(nil, opacity)
     end
-    
-    "rgba(#{r}, #{g}, #{b}, #{opacity})"
   end
-  
+
   def hex_to_rgba(_, opacity), do: "rgba(59, 130, 246, #{opacity})"
 
   @doc """

@@ -133,7 +133,8 @@ defmodule Bacon8Web.ProfileLive do
 
   @impl true
   def handle_event("save", %{"user" => user_params}, socket) do
-    case Accounts.update_user_profile(socket.assigns.user, user_params) do
+    # the form's own fields: an avatar's address or colour is only taken by the events below, which check it
+    case Accounts.update_user_profile(socket.assigns.user, Map.take(user_params, ~w(name email bio))) do
       {:ok, user} ->
         {:noreply,
          socket
@@ -200,7 +201,12 @@ defmodule Bacon8Web.ProfileLive do
 
   @impl true
   def handle_event("update_avatar_opacity", %{"opacity" => opacity}, socket) do
-    opacity_int = String.to_integer(opacity)
+    opacity_int =
+      case Integer.parse(to_string(opacity)) do
+        {n, ""} -> n
+        _ -> -1
+      end
+
     # Save opacity immediately to database
     case Accounts.update_user_profile(socket.assigns.user, %{avatar_opacity: opacity_int}) do
       {:ok, updated_user} ->
@@ -217,20 +223,15 @@ defmodule Bacon8Web.ProfileLive do
 
   @impl true
   def handle_event("select_avatar_shape", %{"avatar_shape" => shape}, socket) do
-    require Logger
-    Logger.info("Avatar shape event received: #{inspect(shape)}")
-    
     # Save avatar shape immediately to database
     case Accounts.update_user_profile(socket.assigns.user, %{avatar_shape: shape}) do
       {:ok, updated_user} ->
-        Logger.info("Avatar shape updated successfully to: #{updated_user.avatar_shape}")
         {:noreply,
          socket
          |> assign(user: updated_user)
          |> assign(form: to_form(Accounts.change_user_profile(updated_user, %{})))}
 
-      {:error, changeset} ->
-        Logger.error("Failed to update avatar shape: #{inspect(changeset.errors)}")
+      {:error, _changeset} ->
         {:noreply, put_flash(socket, :error, "Failed to update avatar shape")}
     end
   end
@@ -258,203 +259,18 @@ defmodule Bacon8Web.ProfileLive do
   end
 
   @impl true
-  def handle_event("update_custom_setting", params, socket) do
-    # Handle both _target format and direct field updates
-    {field, value} = case params do
-      %{"_target" => [field]} -> {field, params[field]}
-      %{"gradient_start" => value} -> {"gradient_start", value}
-      %{"gradient_end" => value} -> {"gradient_end", value}
-      %{"solid_color" => value} -> {"solid_color", value}
-      _ -> {nil, nil}
-    end
-    
-    if field && value do
-      custom_data = socket.assigns.custom_data || %{}
-      updated_data = Map.put(custom_data, field, value)
-      
-      # Save immediately to user preferences
-      case Accounts.update_user(socket.assigns.user, %{
-        background_custom_data: updated_data
-      }) do
-        {:ok, updated_user} ->
-          socket = assign(socket, user: updated_user, custom_data: updated_data)
-          
-          # Push real-time background update for custom settings via client hook
-          {:noreply, push_event(socket, "background_update", %{
-            background: socket.assigns.selected_background,
-            custom_data: updated_data,
-            global: true
-          })}
+  def handle_event("update_custom_setting", params, socket), do: keep_background(socket, setting(params, ~w(gradient_start gradient_end solid_color)))
+  def handle_event("update_gradient_start", %{"color" => color}, socket), do: keep_background(socket, %{"gradient_start" => color})
+  def handle_event("update_gradient_end", %{"color" => color}, socket), do: keep_background(socket, %{"gradient_end" => color})
+  def handle_event("update_solid_color", %{"color" => color}, socket), do: keep_background(socket, %{"solid_color" => color})
 
-        {:error, _changeset} ->
-          {:noreply, put_flash(socket, :error, "Failed to update background")}
-      end
-    else
-      {:noreply, socket}
-    end
-  end
+  def handle_event("update_glass_setting", params, socket), do: keep_glass(socket, setting(params, ~w(glass_opacity glass_blur)))
+  def handle_event("update_glass_custom_color", %{"color" => color}, socket), do: keep_glass(socket, %{"glass_custom_color" => color})
 
-  @impl true
-  def handle_event("update_glass_setting", params, socket) do
-    # Handle both _target format and direct field updates
-    {field, value} = case params do
-      %{"_target" => [field]} -> {field, params[field]}
-      %{"glass_opacity" => value} -> {"glass_opacity", value}
-      %{"glass_blur" => value} -> {"glass_blur", value}
-      _ -> {nil, nil}
-    end
-    
-    if field && value do
-      custom_data = socket.assigns.custom_data || %{}
-      updated_data = Map.put(custom_data, field, value)
-      
-      # Save immediately to user preferences
-      case Accounts.update_user(socket.assigns.user, %{
-        background_custom_data: updated_data
-      }) do
-        {:ok, updated_user} ->
-          socket = assign(socket, user: updated_user, custom_data: updated_data)
-          
-          # Push real-time update to glass theme system via client hook
-          {:noreply, push_event(socket, "glass_theme_update", %{
-            theme: Map.get(updated_data, "glass_theme", "dark"),
-            opacity: Map.get(updated_data, "glass_opacity", "0.3"),
-            blur: Map.get(updated_data, "glass_blur", "15"),
-            custom_color: Map.get(updated_data, "glass_custom_color"),
-            global: true
-          })}
-
-        {:error, _changeset} ->
-          {:noreply, put_flash(socket, :error, "Failed to save glass setting")}
-      end
-    else
-      {:noreply, socket}
-    end
-  end
-
-  @impl true
   def handle_event("update_glass_theme", %{"theme" => theme}, socket) do
-    updated_data = glass_theme_choice(socket.assigns.custom_data, theme)
-    
-    # Save immediately to user preferences
-    case Accounts.update_user(socket.assigns.user, %{
-      background_custom_data: updated_data
-    }) do
-      {:ok, updated_user} ->
-        socket = 
-          socket
-          |> assign(user: updated_user, custom_data: updated_data)
-          |> put_flash(:info, "Glass theme updated!")
-        
-        # Push theme update to global glass theme system via client hook
-        {:noreply, push_event(socket, "glass_theme_update", %{
-          theme: theme,
-          opacity: Map.get(updated_data, "glass_opacity", "0.3"),
-          blur: Map.get(updated_data, "glass_blur", "15"),
-          custom_color: Map.get(updated_data, "glass_custom_color"),
-          global: true
-        })}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Failed to save glass theme")}
-    end
-  end
-
-  @impl true
-  def handle_event("update_glass_custom_color", %{"color" => color}, socket) do
-    custom_data = socket.assigns.custom_data || %{}
-    updated_data = Map.put(custom_data, "glass_custom_color", color)
-    
-    # Save immediately to user preferences
-    case Accounts.update_user(socket.assigns.user, %{
-      background_custom_data: updated_data
-    }) do
-      {:ok, updated_user} ->
-        socket = assign(socket, user: updated_user, custom_data: updated_data)
-        
-        # Push real-time update to glass theme system via client hook
-        {:noreply, push_event(socket, "glass_theme_update", %{
-          theme: Map.get(updated_data, "glass_theme", "dark"),
-          opacity: Map.get(updated_data, "glass_opacity", "0.3"),
-          blur: Map.get(updated_data, "glass_blur", "15"),
-          custom_color: color,
-          global: true
-        })}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Failed to save custom color")}
-    end
-  end
-
-  @impl true
-  def handle_event("update_gradient_start", %{"color" => color}, socket) do
-    custom_data = socket.assigns.custom_data || %{}
-    updated_data = Map.put(custom_data, "gradient_start", color)
-    
-    # Save immediately to user preferences
-    case Accounts.update_user(socket.assigns.user, %{
-      background_custom_data: updated_data
-    }) do
-      {:ok, updated_user} ->
-        socket = assign(socket, user: updated_user, custom_data: updated_data)
-        
-        # Push real-time background update
-        {:noreply, push_event(socket, "background_update", %{
-          background: socket.assigns.selected_background,
-          custom_data: updated_data,
-          global: true
-        })}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Failed to update gradient start color")}
-    end
-  end
-
-  @impl true
-  def handle_event("update_gradient_end", %{"color" => color}, socket) do
-    custom_data = socket.assigns.custom_data || %{}
-    updated_data = Map.put(custom_data, "gradient_end", color)
-    
-    # Save immediately to user preferences
-    case Accounts.update_user(socket.assigns.user, %{
-      background_custom_data: updated_data
-    }) do
-      {:ok, updated_user} ->
-        socket = assign(socket, user: updated_user, custom_data: updated_data)
-        
-        # Push real-time background update
-        {:noreply, push_event(socket, "background_update", %{
-          background: socket.assigns.selected_background,
-          custom_data: updated_data,
-          global: true
-        })}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Failed to update gradient end color")}
-    end
-  end
-
-  @impl true
-  def handle_event("update_solid_color", %{"color" => color}, socket) do
-    custom_data = socket.assigns.custom_data || %{}
-    updated_data = Map.put(custom_data, "solid_color", color)
-    
-    # Save immediately to user preferences
-    case Accounts.update_user(socket.assigns.user, %{
-      background_custom_data: updated_data
-    }) do
-      {:ok, updated_user} ->
-        socket = assign(socket, user: updated_user, custom_data: updated_data)
-        
-        # Push real-time background update
-        {:noreply, push_event(socket, "background_update", %{
-          background: socket.assigns.selected_background,
-          custom_data: updated_data,
-          global: true
-        })}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, "Failed to update solid color")}
+    case save_look(socket, glass_theme_choice(socket.assigns.custom_data, theme)) do
+      {:ok, socket} -> {:noreply, socket |> put_flash(:info, "Glass theme updated!") |> push_glass()}
+      :error -> {:noreply, put_flash(socket, :error, "Failed to save glass theme")}
     end
   end
 
@@ -520,6 +336,49 @@ defmodule Bacon8Web.ProfileLive do
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Failed to delete file")}
     end
+  end
+
+  # ---- the background's and the glass's settings: saved as they are changed, then shown in the page at once
+
+  # the one setting a slider's or picker's event is about
+  defp setting(%{"_target" => [field]} = params, fields), do: if(field in fields, do: Map.take(params, [field]), else: %{})
+  defp setting(params, fields), do: Map.take(params, fields)
+
+  defp keep_background(socket, change) do
+    case save_look(socket, Map.merge(socket.assigns.custom_data || %{}, change)) do
+      {:ok, socket} ->
+        {:noreply, push_event(socket, "background_update", %{background: socket.assigns.selected_background, custom_data: socket.assigns.custom_data, global: true})}
+
+      :error ->
+        {:noreply, put_flash(socket, :error, "Failed to update background")}
+    end
+  end
+
+  defp keep_glass(socket, change) do
+    case save_look(socket, Map.merge(socket.assigns.custom_data || %{}, change)) do
+      {:ok, socket} -> {:noreply, push_glass(socket)}
+      :error -> {:noreply, put_flash(socket, :error, "Failed to save glass setting")}
+    end
+  end
+
+  # (User.clean_look drops what isn't a setting: the page holds what was kept)
+  defp save_look(socket, data) do
+    case Accounts.update_user(socket.assigns.user, %{background_custom_data: data}) do
+      {:ok, user} -> {:ok, assign(socket, user: user, custom_data: user.background_custom_data || %{})}
+      {:error, _changeset} -> :error
+    end
+  end
+
+  defp push_glass(socket) do
+    data = socket.assigns.custom_data
+
+    push_event(socket, "glass_theme_update", %{
+      theme: Map.get(data, "glass_theme", "dark"),
+      opacity: Map.get(data, "glass_opacity", "0.3"),
+      blur: Map.get(data, "glass_blur", "15"),
+      custom_color: Map.get(data, "glass_custom_color"),
+      global: true
+    })
   end
 
   # The browser sends an avatar's URL back; it must name a file in this user's own avatar folder,

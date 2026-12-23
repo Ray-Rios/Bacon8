@@ -137,6 +137,9 @@ defmodule Bacon8Web.UserAuth do
         Logger.debug("UserAuth: subscribing user #{user.id} to disconnect topic")
         # Use Phoenix.PubSub directly for cluster-wide message delivery
         Phoenix.PubSub.subscribe(Bacon8.PubSub, "user_sessions:#{user.id}")
+        # ...and to what the taskbar's bell shows. Heard here, once for the page: the desktop is a component, which gets
+        # no messages of its own, and a page that didn't expect one would stop.
+        Phoenix.PubSub.subscribe(Bacon8.PubSub, "user:#{user.id}:notifications")
       end
       
       socket
@@ -174,6 +177,11 @@ defmodule Bacon8Web.UserAuth do
      |> logout()}
   end
   
+  defp handle_auth_info({:new_notification, _notification}, socket) do
+    send_update(Bacon8Web.DesktopLive, id: "bacon8-desktop", notified: true)
+    {:halt, socket}
+  end
+
   defp handle_auth_info(_, socket), do: {:cont, socket}
 
   defp assign_current_user(socket, session) do

@@ -50,7 +50,7 @@
             glass_opacity: get_in(custom, ["glass_opacity"]) || "0.15", 
             glass_blur: get_in(custom, ["glass_blur"]) || "15",
             glass_custom_color: get_in(custom, ["glass_custom_color"])
-          })) %>
+          }, escape: :html_safe)) %>
         <% else %>
           <%= Phoenix.HTML.raw(Jason.encode!(%{
             glass_theme: "dark",

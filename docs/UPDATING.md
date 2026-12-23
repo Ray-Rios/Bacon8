@@ -54,6 +54,19 @@ It writes every game's copy (`art/pipeline/README.md`).
 `scripts\build.cmd`, then `scripts\check_build.cmd` and a look at its pictures. **(owner)** `./deploy-game.sh` in the plugin builds,
 checks and publishes the game and its launcher (CITY_BUILDER.md §4). It uses the PC's Unity Personal licence. After the art files changed: `scripts\check_build.cmd "" -cbStyles all`, which loads every hairstyle too.
 
+### An antivirus takes the launcher
+
+Our launchers are new, unsigned programs that download programs, which is what an antivirus's guesswork looks for. Malwarebytes took City
+Builder's away in the middle of a publish (`MachineLearning/Anomalous.100%`: "looks like nothing we know", not a known threat). Its
+record: Malwarebytes, Detection History. Before trusting the file, compare its SHA-256 there with a fresh build's: the same source always makes
+the same file.
+
+1. **(owner)** Malwarebytes, Detection History, Allow List, Add, Allow a file or folder: the launcher's folder in the plugin
+   (`plugins\city_builder\launcher`). Its own advice to developers. That folder is then not watched: nothing else goes in it.
+2. `./deploy-game.sh --publish` again: it makes the launcher anew, and nothing was published before.
+3. **(owner)** Report it as a false positive on Malwarebytes' forum (File Detections) with the file attached. Until they clear it, players with
+   Malwarebytes lose the launcher too, and a changed launcher is a new file to it. Signing it is the lasting answer (TODO.md).
+
 ## 6. What is kept of old releases
 
 One previous release besides the live one: the hub's image (`bacon8:previous`), launcher builds on the hub, and the server images of

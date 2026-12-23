@@ -11,6 +11,10 @@ and, when the game repository is checked out at plugins/rays_space_sim/unreal:
     unreal/Brand/game-icon.png   1024x1024 PNG, the game's icon
     unreal/Brand/splash.png      the startup splash, 720x370 recommended
 
+and, when City Builder's is at plugins/city_builder:
+
+    unity/Assets/CityBuilder/Brand/icon.png   the app's icon
+
 Writes:
     priv/static/favicon.ico, priv/static/site.webmanifest,
     priv/static/images/{logo-mark.svg, apple-touch-icon.png, icon-192.png, icon-512.png,
@@ -20,6 +24,7 @@ Writes:
     unreal/Content/Splash/Splash.bmp       (packaged game's startup splash)
     unreal/Content/Splash/EdSplash.bmp     (editor splash; the editor draws its own
                                                   text over the bottom ~70 px)
+    city_builder/launcher/app.ico          (its launcher's exe and window icon)
 
 Needs Pillow only. Nothing is built on the development PC, so run it in a
 throwaway container from the repository root:
@@ -41,6 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BRAND = ROOT / "brand"
 STATIC = ROOT / "priv" / "static"
 GAME = ROOT / "plugins" / "rays_space_sim" / "unreal"
+CITY = ROOT / "plugins" / "city_builder"
 
 WIN_ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
 
@@ -74,7 +80,8 @@ def on_background(im, px, colour, scale=1.0):
 
 def write_ico(im, path, sizes):
     path.parent.mkdir(parents=True, exist_ok=True)
-    # BMP entries: the Windows resource compiler and every Windows version read them.
+    # BMP entries: the Windows resource compiler and every Windows version read them. And never PNG ones in a launcher: a
+    # third of a small unsigned program is then compressed data, as in a packed one, and Malwarebytes quarantined it.
     sized(im, max(sizes)).save(path, format="ICO", sizes=[(s, s) for s in sizes], bitmap_format="bmp")
     print("wrote", path.relative_to(ROOT))
 
@@ -147,6 +154,15 @@ def build_game():
         write_bmp24(splash, GAME / "Content" / "Splash" / "EdSplash.bmp")
 
 
+def build_city():
+    src = CITY / "unity" / "Assets" / "CityBuilder" / "Brand" / "icon.png"
+    if not src.exists():
+        print("no City Builder icon - skipping it")
+        return
+    write_ico(load_square(src, minimum=256), CITY / "launcher" / "app.ico", WIN_ICON_SIZES)
+
+
 if __name__ == "__main__":
     build_hub()
     build_game()
+    build_city()

@@ -144,6 +144,7 @@ defmodule Bacon8.Accounts.User do
     |> validate_format(:email, ~r/@/)
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_length(:bio, max: 500)
+    |> validate_look()
     |> unique_constraint(:email)
   end
 
@@ -157,8 +158,49 @@ defmodule Bacon8.Accounts.User do
     |> validate_inclusion(:status, ["active", "disabled", "unverified"], message: "Invalid status")
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_inclusion(:background_preference, ["galaxy", "nebula", "starfield", "orbit", "aurora", "void", "gradient", "solid"])
+    |> validate_look()
     |> unique_constraint(:email)
   end
+
+  # What the browser sends about a person's look ends up in pages' styles: an avatar's colour in everybody's (chat, the
+  # blog, the taskbar), the backgrounds and glass in their own. So a colour is a colour, a shape one of the three, and the
+  # settings only those there are.
+  defp validate_look(changeset) do
+    changeset
+    |> validate_change(:avatar_color, fn :avatar_color, c ->
+      if colour?(c), do: [], else: [avatar_color: "must be a colour such as #3B82F6"]
+    end)
+    |> validate_inclusion(:avatar_shape, ~w(circle square rounded))
+    |> update_change(:background_custom_data, &clean_look/1)
+  end
+
+  @doc "A colour as the pages write them: `#3B82F6` or `#38F`."
+  def colour?(c), do: is_binary(c) and c =~ ~r/\A#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\z/
+
+  @look_colours ~w(gradient_start gradient_end solid_color glass_custom_color)
+  @glass_themes ~w(dark blue purple green red amber teal light)
+
+  @doc "The background and glass settings of `data` that are ones there are, with a value they can have."
+  def clean_look(data) when is_map(data) do
+    Map.filter(data, fn
+      {k, v} when k in @look_colours -> colour?(v)
+      {"glass_theme", v} -> v in @glass_themes
+      {"glass_opacity", v} -> between?(v, 0, 1)
+      {"glass_blur", v} -> between?(v, 0, 50)
+      _ -> false
+    end)
+  end
+
+  def clean_look(_), do: %{}
+
+  defp between?(v, lo, hi) when is_binary(v) do
+    case Float.parse(v) do
+      {f, ""} -> f >= lo and f <= hi
+      _ -> false
+    end
+  end
+
+  defp between?(v, lo, hi), do: is_number(v) and v >= lo and v <= hi
 
   # Update password only
   def password_changeset(user, attrs) do
@@ -223,6 +265,7 @@ defmodule Bacon8.Accounts.User do
     user
     |> cast(attrs, [:avatar_shape, :avatar_color, :avatar_opacity, :avatar_url, :avatar_file])
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
+    |> validate_look()
   end
 
   # Position changeset

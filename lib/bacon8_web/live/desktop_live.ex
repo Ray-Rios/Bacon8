@@ -1,39 +1,34 @@
 defmodule Bacon8Web.DesktopLive do
   @moduledoc """
-  Global desktop environment (taskbar + windows).
-  
-  This LiveComponent provides a persistent desktop environment with taskbar and windows.
+  Global desktop environment (taskbar + windows): a LiveComponent in the app layout. The file manager's windows are
+  `Bacon8Web.DesktopLive.FileManager`.
   """
   use Bacon8Web, :live_component
-  require Logger
-  alias Phoenix.PubSub
+  alias Bacon8Web.DesktopLive.FileManager
+
+  # Something new for this person (Bacon8Web.UserAuth, which listens for the whole page): the badge, the list, the sound.
+  def update(%{notified: true}, socket) do
+    user = socket.assigns.current_user
+
+    socket =
+      assign(socket,
+        unread_notification_count: Bacon8.Notifications.count_unread_notifications(user.id),
+        mention_notifications: Bacon8.Notifications.list_user_notifications(user.id, limit: 10, unread_only: true)
+      )
+
+    if user.notification_sound_enabled,
+      do: {:ok, push_event(socket, "play_sound", %{path: "/audio/ui/notification.mp3", volume: user.master_volume || 0.5})},
+      else: {:ok, socket}
+  end
 
   def update(assigns, socket) do
-    # Subscribe to desktop updates for real-time collaboration
-    if connected?(socket) do
-      PubSub.subscribe(Bacon8.PubSub, "desktop:public")
-      
-      # Subscribe to user notifications (mentions, invites, ...)
-      if assigns[:current_user] do
-        PubSub.subscribe(Bacon8.PubSub, "user:#{assigns.current_user.id}:notifications")
-      end
-    end
-    
     # Load unread mention notifications count
     unread_notification_count = if assigns[:current_user] do
       Bacon8.Notifications.count_unread_notifications(assigns.current_user.id)
     else
       0
     end
-    
-    # TEMPORARILY DISABLED: Window persistence causing database errors
-    # Restore saved windows on mount
-    # windows = if socket.assigns[:windows] do
-    #   socket.assigns.windows
-    # else
-    #   restore_saved_windows(assigns[:current_user])
-    # end
-    
+
     socket = socket
     |> assign(assigns)
     |> assign_new(:windows, fn -> [] end)
@@ -43,7 +38,7 @@ defmodule Bacon8Web.DesktopLive do
     |> assign_new(:show_calendar, fn -> false end)
     |> assign_new(:taskbar_projects, fn -> [] end)
     |> assign_new(:gem_balance, fn -> get_gem_balance(assigns[:current_user]) end)
-    |> assign_new(:calendar_events, fn -> 
+    |> assign_new(:calendar_events, fn ->
        if assigns[:current_user] do
          try do
            Bacon8.Scheduler.list_upcoming_events(10)
@@ -55,7 +50,7 @@ defmodule Bacon8Web.DesktopLive do
        end
     end)
     |> assign_new(:selected_date, fn -> nil end)
-    |> assign_new(:mention_notifications, fn -> 
+    |> assign_new(:mention_notifications, fn ->
       if assigns[:current_user] do
         Bacon8.Notifications.list_user_notifications(assigns.current_user.id, limit: 10, unread_only: true)
       else
@@ -64,95 +59,24 @@ defmodule Bacon8Web.DesktopLive do
     end)
     |> assign(:unread_notification_count, unread_notification_count)
     |> assign_new(:taskbar_visible, fn -> true end)
-    |> allow_upload(:files, 
-         accept: :any, 
-         max_entries: 5, 
-         max_file_size: get_max_file_size(assigns[:current_user]),
-         auto_upload: true,
-         progress: &handle_progress/3
-       )
+    |> allow_files()
 
     {:ok, socket}
   end
 
-  # Uploads auto-start (allow_upload auto_upload: true), so each finished entry
-  # is saved here - there is no submit step. My Files goes to Bacon8.Drive;
-  # /public (staff only) is still the legacy filesystem drive.
-  defp handle_progress(:files, entry, socket) do
-    with true <- entry.done?,
-         window_id when not is_nil(window_id) <- socket.assigns[:upload_window_id],
-         %{} = window <- Enum.find(socket.assigns.windows, &(&1.id == window_id)) do
-      user = socket.assigns.current_user
+  # Once: a page that draws again while a file is on its way must leave the upload alone. The role's limit for one file is
+  # in Bacon8.Drive.Policy.
+  defp allow_files(%{assigns: %{uploads: %{files: _}}} = socket), do: socket
 
-      result =
-        if my_files_path?(window.current_path),
-          do: upload_to_drive(socket, user, window.current_path, entry),
-          else: upload_to_public(socket, user, window.current_path, entry)
-
-      socket = refresh_file_manager(socket, window_id)
-
-      case result do
-        :ok -> {:noreply, socket}
-        {:error, message} -> {:noreply, put_flash(socket, :error, message)}
-      end
-    else
-      _ -> {:noreply, socket}
-    end
+  defp allow_files(socket) do
+    allow_upload(socket, :files,
+      accept: :any,
+      max_entries: 5,
+      max_file_size: Bacon8.Drive.Policy.upload_limit_for_live_view(socket.assigns[:current_user]),
+      auto_upload: true,
+      progress: &FileManager.handle_progress/3
+    )
   end
-
-  defp upload_to_drive(socket, user, path, entry) do
-    case drive_folder_for_path(user, path) do
-      {:ok, folder_id} ->
-        consume_uploaded_entry(socket, entry, fn %{path: tmp} ->
-          {:ok, Bacon8.Drive.add_file(user, folder_id, tmp, entry.client_name)}
-        end)
-        |> case do
-          {:ok, _file} -> :ok
-          {:error, reason} -> {:error, drive_error_message(reason)}
-        end
-
-      _ ->
-        consume_uploaded_entry(socket, entry, fn _ -> {:ok, :dropped} end)
-        {:error, "That folder no longer exists."}
-    end
-  end
-
-  defp upload_to_public(socket, user, path, entry) do
-    dest = get_file_explorer_real_path(path, user)
-
-    if dest && File.dir?(dest) && can_write_explorer_path?(path, user) do
-      case consume_uploaded_entry(socket, entry, fn %{path: tmp} -> copy_upload_to(dest, tmp, entry) end) do
-        :rejected -> {:error, "That file name or type isn't allowed."}
-        _ -> :ok
-      end
-    else
-      consume_uploaded_entry(socket, entry, fn _ -> {:ok, :dropped} end)
-      {:error, "You can't upload files here."}
-    end
-  end
-
-  defp drive_error_message(:too_large), do: "That file is larger than your account's upload limit."
-  defp drive_error_message(:quota_exceeded), do: "Not enough storage space. Free up space or choose a larger storage tier."
-  defp drive_error_message(:locked), do: "Your files are locked while your account is restricted."
-  defp drive_error_message(:no_storage), do: "Your account type can't store files."
-  defp drive_error_message(:account_inactive), do: "Your account is not active."
-  defp drive_error_message(:file_type_not_allowed), do: "HTML, SVG and script files can't be uploaded."
-  defp drive_error_message({:invalid_name, msg}), do: "Invalid name: #{msg}."
-  defp drive_error_message(:not_found), do: "That item no longer exists."
-  defp drive_error_message(:cannot_move_into_itself), do: "A folder can't be moved into itself."
-  defp drive_error_message(%Ecto.Changeset{} = cs) do
-    case cs.errors do
-      [{field, {msg, _}} | _] -> "#{Phoenix.Naming.humanize(field)} #{msg}."
-      _ -> "That couldn't be saved."
-    end
-  end
-  defp drive_error_message(other) do
-    Logger.warning("Drive operation failed: #{inspect(other)}")
-    "Something went wrong. Please try again."
-  end
-
-  # Per-role single-file limit lives in Bacon8.Drive.Policy.max_upload_bytes/1.
-  defp get_max_file_size(user), do: Bacon8.Drive.Policy.upload_limit_for_live_view(user)
 
   # ==================== EVENT HANDLERS ====================
 
@@ -230,7 +154,7 @@ defmodule Bacon8Web.DesktopLive do
     # Construct date string YYYY-MM-DD
     today = Date.utc_today()
     date_str = "#{today.year}-#{String.pad_leading(to_string(today.month), 2, "0")}-#{String.pad_leading(to_string(day), 2, "0")}"
-    
+
     {:noreply, assign(socket, selected_date: date_str)}
   end
 
@@ -238,70 +162,6 @@ defmodule Bacon8Web.DesktopLive do
 
   def handle_event("close_note_input", _params, socket) do
     {:noreply, assign(socket, selected_date: nil)}
-  end
-
-  def handle_event("toggle_notification_sound", _params, socket) do
-    if socket.assigns.current_user do
-      new_value = !socket.assigns.current_user.notification_sound_enabled
-      
-      case Bacon8.Accounts.update_audio_preferences(socket.assigns.current_user, %{notification_sound_enabled: new_value}) do
-        {:ok, updated_user} ->
-          {:noreply, 
-           socket
-           |> assign(current_user: updated_user)
-           |> push_event("notification_sound_toggled", %{enabled: new_value})}
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Failed to update audio preferences")}
-      end
-    else
-      {:noreply, socket}
-    end
-  end
-
-  def handle_event("update_volume", %{"volume" => volume_str}, socket) do
-    if socket.assigns.current_user do
-      # Handle both integer strings ("50") and float strings ("0.5")
-      volume = case Float.parse(volume_str) do
-        {val, _} -> val / 100.0
-        :error -> 
-          case Integer.parse(volume_str) do
-            {val, _} -> val / 100.0
-            :error -> 0.5
-          end
-      end
-      
-      case Bacon8.Accounts.update_audio_preferences(socket.assigns.current_user, %{master_volume: volume}) do
-        {:ok, updated_user} ->
-          {:noreply, 
-           socket
-           |> assign(current_user: updated_user)
-           |> push_event("volume_changed", %{volume: volume})}
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Failed to update volume")}
-      end
-    else
-      {:noreply, socket}
-    end
-  end
-
-  def handle_event("test_sound", _params, socket) do
-    if socket.assigns.current_user do
-      volume = socket.assigns.current_user.master_volume || 0.5
-      sound_path = "/audio/ui/notification.mp3"
-      {:noreply, push_event(socket, "play_sound", %{path: sound_path, volume: volume})}
-    else
-      {:noreply, socket}
-    end
-  end
-
-  def handle_event("schedule_meeting", %{"title" => title}, socket) do
-    # In a real implementation, this would create a database record
-    # For now, we'll just simulate success
-    
-    {:noreply, 
-     socket
-     |> assign(show_calendar: false)
-     |> put_flash(:info, "Meeting '#{title}' scheduled successfully in channel!")}
   end
 
   def handle_event("open_notification", %{"notification_id" => notification_id} = params, socket) do
@@ -324,11 +184,11 @@ defmodule Bacon8Web.DesktopLive do
   def handle_event("mark_all_notifications_read", _params, socket) do
     if socket.assigns.current_user do
       Bacon8.Notifications.mark_all_as_read(socket.assigns.current_user.id)
-      
+
       # Reload notifications
       mention_notifications = Bacon8.Notifications.list_user_notifications(socket.assigns.current_user.id, limit: 20, unread_only: true)
-      
-      {:noreply, assign(socket, 
+
+      {:noreply, assign(socket,
         mention_notifications: mention_notifications,
         unread_notification_count: 0
       )}
@@ -337,868 +197,50 @@ defmodule Bacon8Web.DesktopLive do
     end
   end
 
-  def handle_event("validate_upload", _, socket) do
-    {:noreply, socket}
-  end
+  # The desktop's own apps (the start menu's others are links): the file manager.
+  def handle_event("open_app", %{"app" => "file_manager"}, socket) do
+    z = socket.assigns.next_z_index
+    window = FileManager.window(Ecto.UUID.generate(), socket.assigns.current_user, z)
 
-  def handle_event("open_app", %{"app" => app}, socket) do
-    Logger.info("Opening app: #{app}")
-    
-    window_id = Ecto.UUID.generate()
-    user = socket.assigns.current_user
-    
-    # TEMPORARILY DISABLED: Load saved layout if available (causing DB errors)
-    # saved_layout = if user do
-    #   Bacon8.Desktop.get_window_layout(user.id, app)
-    # else
-    #   nil
-    # end
-    
-    new_window = case app do
-      "file_manager" ->
-        # New Windows-like File Explorer
-        is_admin = user && user.is_admin
-        
-        # Calculate storage usage for user
-        {storage_used, storage_quota} = drive_storage(user)
-        
-        # Start at My Files for logged in users, Public for guests
-        initial_path = if user, do: "/my-files", else: "/public"
-        initial_items = get_file_explorer_items(initial_path, user)
-
-        %{
-          id: window_id,
-          title: "File Explorer",
-          app: "file_manager",
-          x: 100,
-          y: 80,
-          width: 900,
-          height: 600,
-          minimized: false,
-          maximized: false,
-          z_index: socket.assigns.next_z_index,
-          # Navigation
-          current_path: initial_path,
-          current_items: initial_items,
-          breadcrumbs: build_file_explorer_breadcrumbs(initial_path),
-          history: [initial_path],
-          forward_history: [],
-          # View options
-          view_mode: "details",
-          sort_by: "name",
-          sort_order: "asc",
-          filter_type: "all",
-          search_query: "",
-          # Selection
-          selected_items: [],
-          # Storage info
-          storage_used: storage_used,
-          storage_quota: storage_quota,
-          # Permissions
-          is_admin: is_admin || false,
-          user_id: user && user.id
-        }
-      
-      "text_editor" ->
-        %{
-          id: window_id,
-          title: "Text Editor",
-          app: "text_editor",
-          x: 200,
-          y: 200,
-          width: 700,
-          height: 500,
-          minimized: false,
-          maximized: false,
-          z_index: socket.assigns.next_z_index,
-          content: ""
-        }
-      
-      _ ->
-        %{
-          id: window_id,
-          title: "Unknown App",
-          app: "unknown",
-          x: 100,
-          y: 100,
-          width: 400,
-          height: 300,
-          minimized: false,
-          maximized: false,
-          z_index: socket.assigns.next_z_index
-        }
-    end
-    
-    {:noreply, 
+    {:noreply,
      socket
-     |> assign(:windows, [new_window | socket.assigns.windows])
-     |> assign(:next_z_index, socket.assigns.next_z_index + 1)
+     |> assign(:windows, [window | socket.assigns.windows])
+     |> assign(:next_z_index, z + 1)
      |> assign(:show_start_menu, false)}
   end
 
-  def handle_event("close_window", params, socket) do
-    with id when not is_nil(id) <- get_window_id(params) do
-      # TEMPORARILY DISABLED: Save window state before closing
-      # window_to_close = Enum.find(socket.assigns.windows, &(&1.id == id))
-      # if window_to_close && socket.assigns.current_user do
-      #   save_window_state(socket.assigns.current_user.id, window_to_close)
-      # end
-      
-      windows = Enum.reject(socket.assigns.windows, &(&1.id == id))
-      {:noreply, assign(socket, :windows, windows)}
-    else
-      _ -> {:noreply, socket}
-    end
-  end
+  def handle_event("open_app", _params, socket), do: {:noreply, socket}
 
+  def handle_event("close_window", params, socket),
+    do: {:noreply, assign(socket, :windows, Enum.reject(socket.assigns.windows, &(&1.id == window_id(params))))}
+
+  # (its taskbar button is the only way back to a minimised window)
   def handle_event("focus_window", params, socket) do
-    with id when not is_nil(id) <- get_window_id(params) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == id do
-          # (its taskbar button is the only way back to a minimised window)
-          %{window | z_index: socket.assigns.next_z_index, minimized: false}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, 
-     socket
-     |> assign(:windows, windows)
-     |> assign(:next_z_index, socket.assigns.next_z_index + 1)}
-    else
-      _ -> {:noreply, socket}
-    end
+    z = socket.assigns.next_z_index
+    {:noreply, socket |> change_window(params, &%{&1 | z_index: z, minimized: false}) |> assign(:next_z_index, z + 1)}
   end
 
-  def handle_event("minimize_window", params, socket) do
-    with id when not is_nil(id) <- get_window_id(params) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == id do
-          updated_window = %{window | minimized: !window.minimized}
-          
-          # Save state
-          if socket.assigns.current_user do
-            # TEMP DISABLED: save_window_state(socket.assigns.current_user.id, updated_window)
-          end
-          
-          updated_window
-        else
-          window
-        end
-      end)
-    
-      {:noreply, assign(socket, :windows, windows)}
-    else
-      _ -> {:noreply, socket}
-    end
+  def handle_event("minimize_window", params, socket), do: {:noreply, change_window(socket, params, &%{&1 | minimized: !&1.minimized})}
+  def handle_event("toggle_maximize", params, socket), do: {:noreply, change_window(socket, params, &%{&1 | maximized: !&1.maximized})}
+
+  # Dragged, sized, or both (assets/js/desktop.ts).
+  def handle_event(event, params, socket) when event in ["update_window_position", "update_window_size", "update_window_layout"] do
+    {:noreply,
+     change_window(socket, params, fn w ->
+       for {key, name} <- [x: "x", y: "y", width: "width", height: "height"], is_number(params[name]), reduce: w do
+         w -> Map.put(w, key, params[name])
+       end
+     end)}
   end
 
-  def handle_event(event, params, socket) when event in ["toggle_maximize", "maximize_window", "restore_window"] do
-    with id when not is_nil(id) <- get_window_id(params) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == id do
-          updated_window = %{window | maximized: !window.maximized}
-          
-          # Save state
-          if socket.assigns.current_user do
-            # TEMP DISABLED: save_window_state(socket.assigns.current_user.id, updated_window)
-          end
-          
-          updated_window
-        else
-          window
-        end
-      end)
-    
-      {:noreply, assign(socket, :windows, windows)}
-    else
-      _ -> {:noreply, socket}
-    end
+  def handle_event("fm_" <> _ = event, params, socket), do: FileManager.handle_event(event, params, socket)
+
+  defp window_id(params), do: params["window_id"] || params["id"]
+
+  defp change_window(socket, params, fun) do
+    id = window_id(params)
+    assign(socket, :windows, Enum.map(socket.assigns.windows, fn w -> if w.id == id, do: fun.(w), else: w end))
   end
-
-  def handle_event("update_window_position", params, socket) do
-    with id when not is_nil(id) <- get_window_id(params) do
-      windows = 
-        Enum.map(socket.assigns.windows, fn window ->
-          if window.id == id do
-            updated_window = %{window | x: params["x"], y: params["y"]}
-            
-            # TEMP DISABLED: Persist to database if user is authenticated
-            # if socket.assigns.current_user do
-            #   Task.start(fn ->
-            #     Bacon8.Desktop.save_window_layout(
-            #       socket.assigns.current_user.id,
-            #       window.app,
-            #       %{x: params["x"], y: params["y"], width: window.width, height: window.height}
-            #     )
-            #   end)
-            # end
-            
-            updated_window
-          else
-            window
-          end
-        end)
-      
-      {:noreply, assign(socket, :windows, windows)}
-    else
-      _ -> {:noreply, socket}
-    end
-  end
-
-  def handle_event("update_window_size", params, socket) do
-    with id when not is_nil(id) <- get_window_id(params) do
-      windows = 
-        Enum.map(socket.assigns.windows, fn window ->
-          if window.id == id do
-            updated_window = %{window | width: params["width"], height: params["height"]}
-            
-            # TEMP DISABLED: Persist to database if user is authenticated
-            # if socket.assigns.current_user do
-            #   Task.start(fn ->
-            #     Bacon8.Desktop.save_window_layout(
-            #       socket.assigns.current_user.id,
-            #       window.app,
-            #       %{x: window.x, y: window.y, width: params["width"], height: params["height"]}
-            #     )
-            #   end)
-            # end
-            
-            updated_window
-          else
-            window
-          end
-        end)
-      
-      {:noreply, assign(socket, :windows, windows)}
-    else
-      _ -> {:noreply, socket}
-    end
-  end
-
-  def handle_event("update_window_layout", params, socket) do
-    with id when not is_nil(id) <- get_window_id(params) do
-      windows = 
-        Enum.map(socket.assigns.windows, fn window ->
-          if window.id == id do
-            updated_window = %{window | 
-              width: params["width"], 
-              height: params["height"],
-              x: params["x"],
-              y: params["y"]
-            }
-            
-            # TEMP DISABLED: Persist to database if user is authenticated
-            # if socket.assigns.current_user do
-            #   Task.start(fn ->
-            #     Bacon8.Desktop.save_window_layout(
-            #       socket.assigns.current_user.id,
-            #       window.app,
-            #       %{x: params["x"], y: params["y"], width: params["width"], height: params["height"]}
-            #     )
-            #   end)
-            # end
-            
-            updated_window
-          else
-            window
-          end
-        end)
-      
-      {:noreply, assign(socket, :windows, windows)}
-    else
-      _ -> {:noreply, socket}
-    end
-  end
-
-  # ==================== FILE EXPLORER HANDLERS ====================
-
-  # Navigate to a path
-  def handle_event("fm_navigate_to", %{"path" => path, "window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          items = get_file_explorer_items(path, user)
-          breadcrumbs = build_file_explorer_breadcrumbs(path)
-          
-          # Update history for back/forward navigation
-          new_history = [path | window.history] |> Enum.take(50)
-          
-          %{window | 
-            current_path: path, 
-            current_items: sort_items(items, window.sort_by, window.sort_order),
-            breadcrumbs: breadcrumbs,
-            history: new_history,
-            forward_history: [],
-            selected_items: []
-          }
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Navigate back in history
-  def handle_event("fm_navigate_back", %{"window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" && length(window.history) > 1 do
-          [current | [previous | rest]] = window.history
-          
-          items = get_file_explorer_items(previous, user)
-          breadcrumbs = build_file_explorer_breadcrumbs(previous)
-          
-          %{window | 
-            current_path: previous, 
-            current_items: sort_items(items, window.sort_by, window.sort_order),
-            breadcrumbs: breadcrumbs,
-            history: [previous | rest],
-            forward_history: [current | window.forward_history],
-            selected_items: []
-          }
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Navigate forward in history
-  def handle_event("fm_navigate_forward", %{"window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" && window.forward_history != [] do
-          [next | rest] = window.forward_history
-          
-          items = get_file_explorer_items(next, user)
-          breadcrumbs = build_file_explorer_breadcrumbs(next)
-          
-          %{window | 
-            current_path: next, 
-            current_items: sort_items(items, window.sort_by, window.sort_order),
-            breadcrumbs: breadcrumbs,
-            history: [next | window.history],
-            forward_history: rest,
-            selected_items: []
-          }
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Navigate up one level
-  def handle_event("fm_navigate_up", %{"window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" && window.current_path != "/" do
-          parent_path = get_file_explorer_parent_path(window.current_path)
-          items = get_file_explorer_items(parent_path, user)
-          breadcrumbs = build_file_explorer_breadcrumbs(parent_path)
-          
-          new_history = [parent_path | window.history] |> Enum.take(50)
-          
-          %{window | 
-            current_path: parent_path, 
-            current_items: sort_items(items, window.sort_by, window.sort_order),
-            breadcrumbs: breadcrumbs,
-            history: new_history,
-            forward_history: [],
-            selected_items: []
-          }
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Refresh current view
-  def handle_event("fm_refresh", %{"window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          items = get_file_explorer_items(window.current_path, user)
-          %{window | current_items: sort_items(items, window.sort_by, window.sort_order)}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Change view mode (icons, list, details)
-  def handle_event("fm_set_view", %{"view" => view, "window_id" => window_id}, socket) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          %{window | view_mode: view}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Sort files
-  def handle_event("fm_sort", %{"sort_by" => sort_by, "window_id" => window_id}, socket) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          # Toggle order if same column clicked
-          new_order = if window.sort_by == sort_by do
-            if window.sort_order == "asc", do: "desc", else: "asc"
-          else
-            "asc"
-          end
-          
-          sorted_items = sort_items(window.current_items, sort_by, new_order)
-          %{window | sort_by: sort_by, sort_order: new_order, current_items: sorted_items}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Toggle sort order
-  def handle_event("fm_toggle_sort_order", %{"window_id" => window_id}, socket) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          new_order = if window.sort_order == "asc", do: "desc", else: "asc"
-          sorted_items = sort_items(window.current_items, window.sort_by, new_order)
-          %{window | sort_order: new_order, current_items: sorted_items}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Filter by file type
-  def handle_event("fm_filter_type", %{"type" => type, "window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          items = get_file_explorer_items(window.current_path, user)
-          filtered = filter_items_by_type(items, type)
-          sorted = sort_items(filtered, window.sort_by, window.sort_order)
-          %{window | filter_type: type, current_items: sorted}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Search files
-  def handle_event("fm_search", %{"value" => query, "window_id" => window_id}, socket) do
-    user = socket.assigns.current_user
-    
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          items = get_file_explorer_items(window.current_path, user)
-          
-          filtered = if query == "" do
-            items
-          else
-            Enum.filter(items, fn item ->
-              String.contains?(String.downcase(item.name), String.downcase(query))
-            end)
-          end
-          
-          sorted = sort_items(filtered, window.sort_by, window.sort_order)
-          %{window | search_query: query, current_items: sorted}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Select item
-  def handle_event("fm_select_item", %{"item_id" => item_id, "window_id" => window_id}, socket) do
-    windows = 
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          selected = if item_id in window.selected_items do
-            List.delete(window.selected_items, item_id)
-          else
-            [item_id | window.selected_items]
-          end
-          %{window | selected_items: selected}
-        else
-          window
-        end
-      end)
-    
-    {:noreply, assign(socket, :windows, windows)}
-  end
-
-  # Delete item
-  # Preview/play a file (opens in a media player window)
-  def handle_event("fm_preview_file", %{"url" => url, "window_id" => window_id} = params, socket) when url != "" do
-    item_id = params["item_id"] || "preview"
-    
-    # Get the file item info from the current window
-    window = Enum.find(socket.assigns.windows, &(&1.id == window_id))
-    item = if window, do: Enum.find(window.current_items || [], &(to_string(&1.id) == item_id)), else: nil
-    
-    file_name = if item, do: item.name, else: Path.basename(url)
-    extension = String.downcase(Path.extname(file_name))
-    
-    media_type = cond do
-      extension in ~w(.mp3 .wav .ogg .flac .aac .m4a .wma) -> :audio
-      extension in ~w(.mp4 .webm .mov .avi .mkv .m4v .ogv .wmv) -> :video
-      extension in ~w(.jpg .jpeg .png .gif .webp .svg .bmp .ico) -> :image
-      extension in ~w(.pdf) -> :pdf
-      extension in ~w(.txt .md .json .xml .html .css .js .ex .exs) -> :text
-      true -> :other
-    end
-    
-    window_size = get_preview_window_size(media_type)
-    
-    # Create a media preview window
-    preview_window = %{
-      id: Ecto.UUID.generate(),
-      app: "media_preview",
-      title: "Preview: #{file_name}",
-      x: 200,
-      y: 100,
-      width: window_size.width,
-      height: window_size.height,
-      minimized: false,
-      maximized: false,
-      z_index: (socket.assigns.next_z_index || 1000),
-      # Media preview specific
-      media_url: url,
-      media_type: media_type,
-      file_name: file_name
-    }
-    
-    windows = socket.assigns.windows ++ [preview_window]
-    
-    {:noreply, socket
-      |> assign(:windows, windows)
-      |> assign(:active_window, preview_window.id)
-      |> assign(:next_z_index, (socket.assigns.next_z_index || 1000) + 1)}
-  end
-  
-  def handle_event("fm_preview_file", _params, socket) do
-    # No URL provided, do nothing
-    {:noreply, socket}
-  end
-
-  def handle_event("fm_delete_item", %{"path" => path, "window_id" => window_id} = params, socket) do
-    user = socket.assigns.current_user
-
-    result =
-      cond do
-        is_nil(user) ->
-          :ok
-
-        my_files_path?(path) ->
-          id = params["item_id"]
-
-          case Bacon8.Drive.delete_file(user, id) do
-            {:ok, _} -> :ok
-            {:error, :not_found} ->
-              case Bacon8.Drive.delete_folder(user, id) do
-                {:ok, _} -> :ok
-                {:error, reason} -> {:error, drive_error_message(reason)}
-              end
-            {:error, reason} -> {:error, drive_error_message(reason)}
-          end
-
-        true ->
-          real_path = get_file_explorer_real_path(path, user)
-
-          if real_path && can_delete_path?(path, user) do
-            case File.rm(real_path) do
-              :ok -> :ok
-              {:error, :enoent} -> :ok
-              {:error, reason} ->
-                Logger.warning("Failed to delete file: #{inspect(reason)}")
-                {:error, "That file couldn't be deleted."}
-            end
-          else
-            {:error, "You can't delete that."}
-          end
-      end
-
-    socket = refresh_file_manager(socket, window_id)
-
-    case result do
-      :ok -> {:noreply, socket}
-      {:error, message} -> {:noreply, put_flash(socket, :error, message)}
-    end
-  end
-
-  # Upload handlers
-  def handle_event("fm_validate_upload", params, socket) do
-    window_id = params["window_id"]
-    {:noreply, assign(socket, :upload_window_id, window_id)}
-  end
-
-  def handle_event("fm_upload", %{"window_id" => window_id}, socket) do
-    # Entries are saved by handle_progress/3 as each one finishes.
-    {:noreply, refresh_file_manager(socket, window_id)}
-  end
-
-  # Sharing: private | link | public (Bacon8.Drive.set_visibility/3)
-  def handle_event("fm_set_visibility", %{"window_id" => window_id, "item_id" => id, "visibility" => visibility}, socket) do
-    result =
-      case socket.assigns.current_user do
-        nil -> {:error, :not_found}
-        user -> Bacon8.Drive.set_visibility(user, id, visibility)
-      end
-
-    socket = refresh_file_manager(socket, window_id)
-
-    case result do
-      {:ok, _} -> {:noreply, socket}
-      {:error, reason} -> {:noreply, put_flash(socket, :error, drive_error_message(reason))}
-    end
-  end
-
-  # New folder handler - prompts for name via JS
-  def handle_event("fm_new_folder", %{"window_id" => window_id}, socket) do
-    # Push a JS event to prompt the user for a folder name
-    {:noreply, push_event(socket, "prompt_folder_name", %{window_id: window_id})}
-  end
-
-  # Handle folder creation after user provides name
-  def handle_event("fm_create_folder", %{"window_id" => window_id, "name" => name}, socket) when name != "" do
-    user = socket.assigns.current_user
-    window = Enum.find(socket.assigns.windows, &(&1.id == window_id))
-    
-    if user && window do
-      result =
-        with true <- my_files_path?(window.current_path) || {:error, :not_found},
-             {:ok, parent_id} <- drive_folder_for_path(user, window.current_path) do
-          Bacon8.Drive.create_folder(user, parent_id, name)
-        end
-
-      socket = refresh_file_manager(socket, window_id)
-
-      case result do
-        {:ok, _folder} -> {:noreply, socket}
-        {:error, reason} -> {:noreply, put_flash(socket, :error, drive_error_message(reason))}
-      end
-    else
-      {:noreply, socket}
-    end
-  end
-
-  def handle_event("fm_create_folder", _params, socket) do
-    {:noreply, socket}
-  end
-
-  # Keep old handlers for compatibility
-  def handle_event("change_view_mode", %{"mode" => mode, "window_id" => window_id}, socket) do
-    handle_event("fm_set_view", %{"view" => mode, "window_id" => window_id}, socket)
-  end
-
-  def handle_event("navigate_to", %{"path" => path, "window_id" => window_id}, socket) do
-    handle_event("fm_navigate_to", %{"path" => path, "window_id" => window_id}, socket)
-  end
-
-  def handle_event("navigate_back", %{"window_id" => window_id}, socket) do
-    handle_event("fm_navigate_back", %{"window_id" => window_id}, socket)
-  end
-
-  # ==================== UPLOAD HANDLERS ====================
-
-  def handle_event("validate_upload", params, socket) do
-    window_id = params["window_id"]
-    {:noreply, assign(socket, :upload_window_id, window_id)}
-  end
-
-  def handle_event("cancel_upload", %{"ref" => ref}, socket) do
-    {:noreply, cancel_upload(socket, :files, ref)}
-  end
-
-  def handle_event("save_upload", %{"window_id" => window_id}, socket) do
-    # Entries are saved by handle_progress/3 as each one finishes.
-    {:noreply, refresh_file_manager(socket, window_id)}
-  end
-
-  # ==================== HELPERS ====================
-
-  defp get_window_id(params) do
-    Map.get(params, "window_id") || Map.get(params, "id")
-  end
-
-  defp get_preview_window_size(:image), do: %{width: 800, height: 600}
-  defp get_preview_window_size(:video), do: %{width: 854, height: 530}
-  defp get_preview_window_size(:audio), do: %{width: 400, height: 200}
-  defp get_preview_window_size(:pdf), do: %{width: 800, height: 700}
-  defp get_preview_window_size(_), do: %{width: 600, height: 400}
-
-  # ==================== PUBSUB HANDLERS ====================
-
-  def handle_info({:new_notification, _notification}, socket) do
-    # Update notification count when new mention arrives
-    unread_notification_count = if socket.assigns.current_user do
-      Bacon8.Notifications.count_unread_notifications(socket.assigns.current_user.id)
-    else
-      0
-    end
-
-    # Reload notifications list
-    mention_notifications = if socket.assigns.current_user do
-      Bacon8.Notifications.list_user_notifications(socket.assigns.current_user.id, limit: 10, unread_only: true)
-    else
-      []
-    end
-    
-    # Play notification sound if enabled
-    socket = if socket.assigns.current_user && socket.assigns.current_user.notification_sound_enabled do
-      volume = socket.assigns.current_user.master_volume || 0.5
-      sound_path = "/audio/ui/notification.mp3"
-      push_event(socket, "play_sound", %{path: sound_path, volume: volume})
-    else
-      socket
-    end
-    
-    {:noreply, assign(socket, unread_notification_count: unread_notification_count, mention_notifications: mention_notifications)}
-  end
-
-  # Handle refresh messages for new file explorer
-  # NOTE: this module is a LiveComponent, so it never receives handle_info -
-  # `send(self(), ...)` from here reaches the page's LiveView instead. Refresh
-  # file manager windows by calling refresh_file_manager/2 directly.
-  defp refresh_file_manager(socket, window_id) do
-    user = socket.assigns.current_user
-    {storage_used, storage_quota} = drive_storage(user)
-
-    windows =
-      Enum.map(socket.assigns.windows, fn window ->
-        if window.id == window_id && window.app == "file_manager" do
-          items = get_file_explorer_items(window.current_path, user)
-
-          %{window |
-            current_items: sort_items(items, window.sort_by, window.sort_order),
-            storage_used: storage_used,
-            storage_quota: storage_quota
-          }
-        else
-          window
-        end
-      end)
-
-    assign(socket, :windows, windows)
-  end
-
-  # ==================== DRIVE (My Files) ====================
-
-  defp my_files_path?("/my-files"), do: true
-  defp my_files_path?("/my-files/" <> _), do: true
-  defp my_files_path?(_), do: false
-
-  # "/my-files/Photos/2026" -> {:ok, folder_id}; "/my-files" -> {:ok, nil}
-  defp drive_folder_for_path(user, path) do
-    segments =
-      path
-      |> String.replace_prefix("/my-files", "")
-      |> String.split("/", trim: true)
-
-    Bacon8.Drive.resolve_path(user, segments)
-  end
-
-  defp drive_storage(nil), do: {0, 0}
-
-  defp drive_storage(user) do
-    summary = Bacon8.Drive.summary(user)
-    {summary.bytes_used, summary.quota_bytes}
-  end
-
-  defp drive_items(user, path) do
-    base = String.trim_trailing(path, "/")
-
-    with {:ok, folder_id} <- drive_folder_for_path(user, path),
-         {:ok, %{folders: folders, files: files}} <- Bacon8.Drive.list_folder(user, folder_id) do
-      Enum.map(folders, &drive_folder_item(&1, base)) ++ Enum.map(files, &drive_file_item(&1, base))
-    else
-      _ -> []
-    end
-  end
-
-  defp drive_folder_item(folder, base) do
-    modified = DateTime.to_naive(folder.updated_at)
-
-    %{
-      id: folder.id,
-      name: folder.name,
-      type: "folder",
-      type_label: "Folder",
-      icon: get_file_explorer_icon(folder.name, true),
-      path: base <> "/" <> folder.name,
-      url: nil,
-      size: 0,
-      size_formatted: "—",
-      modified: modified,
-      modified_formatted: format_modified(NaiveDateTime.to_erl(modified)),
-      extension: ""
-    }
-  end
-
-  defp drive_file_item(file, base) do
-    modified = DateTime.to_naive(file.updated_at)
-
-    %{
-      id: file.id,
-      name: file.name,
-      type: "file",
-      type_label: get_type_label(file.name, false),
-      icon: get_file_explorer_icon(file.name, false),
-      path: base <> "/" <> file.name,
-      url: "/files/" <> file.id,
-      size: file.size,
-      size_formatted: format_size(file.size),
-      modified: modified,
-      modified_formatted: format_modified(NaiveDateTime.to_erl(modified)),
-      extension: file.name |> Path.extname() |> String.downcase(),
-      visibility: file.visibility,
-      share_url: share_url(file)
-    }
-  end
-
-  defp share_url(%{visibility: "link", share_token: token}) when is_binary(token),
-    do: Bacon8Web.Endpoint.url() <> "/s/" <> token
-
-  defp share_url(%{visibility: "public", id: id}), do: Bacon8Web.Endpoint.url() <> "/files/" <> id
-  defp share_url(_), do: nil
 
   # ==================== RENDER ====================
 
@@ -1278,10 +320,10 @@ defmodule Bacon8Web.DesktopLive do
           </div>
         <% end %>
       </div>
-      
+
                   <!-- Taskbar - always visible at bottom -->
       <div class="pointer-events-auto">
-        <Bacon8Web.Components.Taskbar.taskbar 
+        <Bacon8Web.Components.Taskbar.taskbar
           current_user={@current_user}
           gem_balance={@gem_balance}
           open_windows={@windows}
@@ -1307,362 +349,6 @@ defmodule Bacon8Web.DesktopLive do
       </div>
     </div>
     """
-  end
-
-  defp upload_destination(dest_dir, client_name) do
-    with name when is_binary(name) <- Bacon8.SafePath.filename(client_name),
-         false <- Bacon8.SafePath.active_content?(name),
-         {:ok, dest} <- Bacon8.SafePath.resolve(dest_dir, name) do
-      dest
-    else
-      _ -> nil
-    end
-  end
-
-  # consume_uploaded_entries callback shared by the three upload handlers.
-  defp copy_upload_to(dest_dir, temp_path, entry) do
-    case upload_destination(dest_dir, entry.client_name) do
-      nil ->
-        Logger.warning("Rejected upload #{inspect(entry.client_name)}: unsafe name or type")
-        {:ok, :rejected}
-
-      dest ->
-        File.cp!(temp_path, dest)
-        {:ok, dest}
-    end
-  end
-
-  defp format_size(size) do
-    cond do
-      size < 1024 -> "#{size} B"
-      size < 1024 * 1024 -> "#{Float.round(size / 1024, 1)} KB"
-      size < 1024 * 1024 * 1024 -> "#{Float.round(size / (1024 * 1024), 1)} MB"
-      true -> "#{Float.round(size / (1024 * 1024 * 1024), 1)} GB"
-    end
-  end
-
-  # ==================== NEW FILE EXPLORER HELPERS ====================
-
-  # Get the base uploads path
-  defp get_uploads_base_path do
-    cond do
-      File.exists?("/app/uploads") -> "/app/uploads"
-      File.exists?("uploads") -> Path.expand("uploads")
-      true -> Application.app_dir(:bacon8, "priv/static/uploads")
-    end
-  end
-
-  # Get items for the new file explorer
-  defp get_file_explorer_items(path, user) do
-    case path do
-      "/" ->
-        # Root shows nothing - use sidebar navigation
-        []
-        
-      "/my-files" <> _ ->
-        if user && my_files_path?(path), do: drive_items(user, path), else: []
-        
-      "/public" ->
-        # Load public folder from filesystem
-        base_path = get_uploads_base_path()
-        real_path = Path.join(base_path, "public")
-        unless File.exists?(real_path), do: File.mkdir_p!(real_path)
-        list_file_explorer_contents(real_path, path)
-        
-      "/public/" <> subpath ->
-        base_path = get_uploads_base_path()
-        real_path = Bacon8.SafePath.resolve!(Path.join(base_path, "public"), subpath)
-        if real_path && File.dir?(real_path) do
-          list_file_explorer_contents(real_path, path)
-        else
-          []
-        end
-        
-      _ ->
-        []
-    end
-  end
-
-
-  # List directory contents with full metadata
-  defp list_file_explorer_contents(real_path, virtual_base) do
-    case File.ls(real_path) do
-      {:ok, files} ->
-        files
-        |> Enum.map(fn filename ->
-          full_path = Path.join(real_path, filename)
-          
-          case File.stat(full_path) do
-            {:ok, stat} ->
-              is_folder = stat.type == :directory
-              ext = if is_folder, do: "", else: Path.extname(filename) |> String.downcase()
-              
-              virtual_path = Path.join(virtual_base, filename)
-              
-              # Build URL for files
-              url = unless is_folder do
-                cond do
-                  String.starts_with?(virtual_base, "/public") ->
-                    String.replace(virtual_path, "/public", "/uploads/public")
-                  String.starts_with?(virtual_base, "/my-files") ->
-                    # Extract user ID from path
-                    virtual_path
-                    |> String.replace("/my-files", "/uploads/users")
-                  true ->
-                    nil
-                end
-              end
-              
-              %{
-                id: Base.encode64(virtual_path),
-                name: filename,
-                type: if(is_folder, do: "folder", else: "file"),
-                type_label: get_type_label(filename, is_folder),
-                icon: get_file_explorer_icon(filename, is_folder),
-                path: virtual_path,
-                url: url,
-                size: stat.size,
-                size_formatted: if(is_folder, do: "—", else: format_size(stat.size)),
-                modified: stat.mtime |> NaiveDateTime.from_erl!(),
-                modified_formatted: format_modified(stat.mtime),
-                extension: ext
-              }
-            {:error, _} ->
-              nil
-          end
-        end)
-        |> Enum.reject(&is_nil/1)
-        
-      {:error, _} ->
-        []
-    end
-  end
-
-  # Get parent path for file explorer
-  defp get_file_explorer_parent_path(path) do
-    case path do
-      "/" -> "/"
-      "/my-files" -> "/"
-      "/public" -> "/"
-      _ ->
-        parent = Path.dirname(path)
-        if parent in ["", "/"], do: "/", else: parent
-    end
-  end
-
-  # Get real filesystem path from virtual path
-  defp get_file_explorer_real_path(path, user) do
-    base_path = get_uploads_base_path()
-    
-    # `path` is client-supplied; SafePath keeps `/my-files/../../x` inside the drive.
-    case path do
-      "/my-files" ->
-        if user, do: Path.join([base_path, "users", "#{user.id}"]), else: nil
-
-      "/public" ->
-        Path.join(base_path, "public")
-
-      "/public/" <> subpath ->
-        Bacon8.SafePath.resolve!(Path.join(base_path, "public"), subpath)
-
-      "/my-files/" <> subpath ->
-        if user,
-          do: Bacon8.SafePath.resolve!(Path.join([base_path, "users", "#{user.id}"]), subpath),
-          else: nil
-
-      _ ->
-        nil
-    end
-  end
-
-  defp can_write_explorer_path?(path, user) when is_binary(path) do
-    cond do
-      is_nil(user) -> false
-      path == "/my-files" or String.starts_with?(path, "/my-files/") -> true
-      path == "/public" or String.starts_with?(path, "/public/") -> user.role in ["admin", "gm"]
-      true -> false
-    end
-  end
-
-  defp can_write_explorer_path?(_, _), do: false
-
-  # Build breadcrumbs for file explorer
-  defp build_file_explorer_breadcrumbs(path) do
-    case path do
-      "/" -> []
-      "/my-files" -> [%{name: "My Files", path: "/my-files"}]
-      "/public" -> [%{name: "Public", path: "/public"}]
-      _ ->
-        parts = String.split(path, "/", trim: true)
-        
-        parts
-        |> Enum.with_index()
-        |> Enum.map(fn {part, idx} ->
-          accumulated = "/" <> Enum.join(Enum.take(parts, idx + 1), "/")
-          
-          # Rename first segment for display
-          display_name = case {idx, part} do
-            {0, "my-files"} -> "My Files"
-            {0, "public"} -> "Public"
-            _ -> part
-          end
-          
-          %{name: display_name, path: accumulated}
-        end)
-    end
-  end
-
-  # Sort items by column
-  defp sort_items(items, sort_by, order) do
-    # Always put folders first
-    {folders, files} = Enum.split_with(items, &(&1.type == "folder"))
-    
-    sorter = case sort_by do
-      "name" -> &String.downcase(&1.name)
-      "size" -> &(&1.size || 0)
-      "type" -> &(&1.extension || "")
-      "modified" -> &(&1.modified)
-      _ -> &String.downcase(&1.name)
-    end
-    
-    sorted_folders = Enum.sort_by(folders, sorter)
-    sorted_files = Enum.sort_by(files, sorter)
-    
-    if order == "desc" do
-      Enum.reverse(sorted_folders) ++ Enum.reverse(sorted_files)
-    else
-      sorted_folders ++ sorted_files
-    end
-  end
-
-  # Filter items by type category
-  defp filter_items_by_type(items, type) do
-    case type do
-      "all" -> 
-        items
-      "images" -> 
-        Enum.filter(items, &(&1.type == "folder" || &1.extension in ~w(.jpg .jpeg .png .gif .webp .svg .bmp)))
-      "documents" -> 
-        Enum.filter(items, &(&1.type == "folder" || &1.extension in ~w(.pdf .doc .docx .txt .md .rtf .odt)))
-      "audio" -> 
-        Enum.filter(items, &(&1.type == "folder" || &1.extension in ~w(.mp3 .wav .ogg .flac .aac .m4a)))
-      "video" -> 
-        Enum.filter(items, &(&1.type == "folder" || &1.extension in ~w(.mp4 .avi .mov .mkv .webm .wmv)))
-      _ -> 
-        items
-    end
-  end
-
-  # Check if user can delete a path
-  defp can_delete_path?(path, user) do
-    cond do
-      not is_binary(path) -> false
-      # Belt and braces: get_file_explorer_real_path already confines the path,
-      # but never authorise anything with a parent-directory segment.
-      ".." in Path.split(path) -> false
-      # Can't delete root paths
-      path in ["/", "/my-files", "/public"] -> false
-      # User can delete their own files
-      String.starts_with?(path, "/my-files") && user -> true
-      # Admins can delete public files
-      String.starts_with?(path, "/public") && user && user.role in ["admin", "gm"] -> true
-      # Otherwise no
-      true -> false
-    end
-  end
-
-  # Get file type label
-  defp get_type_label(_filename, true), do: "Folder"
-  defp get_type_label(filename, false) do
-    ext = Path.extname(filename) |> String.downcase() |> String.trim_leading(".")
-    case ext do
-      "" -> "File"
-      "jpg" -> "JPEG Image"
-      "jpeg" -> "JPEG Image"
-      "png" -> "PNG Image"
-      "gif" -> "GIF Image"
-      "webp" -> "WebP Image"
-      "svg" -> "SVG Image"
-      "pdf" -> "PDF Document"
-      "doc" -> "Word Document"
-      "docx" -> "Word Document"
-      "txt" -> "Text File"
-      "md" -> "Markdown File"
-      "mp3" -> "MP3 Audio"
-      "wav" -> "WAV Audio"
-      "ogg" -> "OGG Audio"
-      "mp4" -> "MP4 Video"
-      "avi" -> "AVI Video"
-      "mov" -> "MOV Video"
-      "mkv" -> "MKV Video"
-      "zip" -> "ZIP Archive"
-      "rar" -> "RAR Archive"
-      "7z" -> "7-Zip Archive"
-      _ -> String.upcase(ext) <> " File"
-    end
-  end
-
-  # Get icon for file explorer
-  defp get_file_explorer_icon(_name, true), do: "📁"
-  defp get_file_explorer_icon(name, false) do
-    ext = Path.extname(name) |> String.downcase()
-    case ext do
-      ".jpg" -> "🖼️"
-      ".jpeg" -> "🖼️"
-      ".png" -> "🖼️"
-      ".gif" -> "🖼️"
-      ".webp" -> "🖼️"
-      ".svg" -> "🖼️"
-      ".bmp" -> "🖼️"
-      ".pdf" -> "📕"
-      ".doc" -> "📝"
-      ".docx" -> "📝"
-      ".txt" -> "📄"
-      ".md" -> "📄"
-      ".mp3" -> "🎵"
-      ".wav" -> "🎵"
-      ".ogg" -> "🎵"
-      ".flac" -> "🎵"
-      ".mp4" -> "🎬"
-      ".avi" -> "🎬"
-      ".mov" -> "🎬"
-      ".mkv" -> "🎬"
-      ".webm" -> "🎬"
-      ".zip" -> "📦"
-      ".rar" -> "📦"
-      ".7z" -> "📦"
-      ".tar" -> "📦"
-      ".gz" -> "📦"
-      ".js" -> "📜"
-      ".ts" -> "📜"
-      ".html" -> "🌐"
-      ".css" -> "🎨"
-      ".json" -> "📋"
-      ".xml" -> "📋"
-      _ -> "📄"
-    end
-  end
-
-  # Format modified date
-  defp format_modified(erl_datetime) do
-    case NaiveDateTime.from_erl(erl_datetime) do
-      {:ok, dt} ->
-        now = NaiveDateTime.utc_now()
-        diff_days = NaiveDateTime.diff(now, dt, :day)
-        
-        cond do
-          diff_days == 0 ->
-            "Today, #{Calendar.strftime(dt, "%I:%M %p")}"
-          diff_days == 1 ->
-            "Yesterday, #{Calendar.strftime(dt, "%I:%M %p")}"
-          diff_days < 7 ->
-            Calendar.strftime(dt, "%A, %I:%M %p")
-          true ->
-            Calendar.strftime(dt, "%b %d, %Y")
-        end
-      _ ->
-        "Unknown"
-    end
   end
 
   defp get_gem_balance(%{id: _} = user) do
