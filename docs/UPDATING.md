@@ -67,6 +67,19 @@ the same file.
 3. **(owner)** Report it as a false positive on Malwarebytes' forum (File Detections) with the file attached. Until they clear it, players with
    Malwarebytes lose the launcher too, and a changed launcher is a new file to it. Signing it is the lasting answer (TODO.md).
 
+### Signing
+
+One Azure Artifact Signing account and certificate profile sign every game's launcher and its own `.exe`: `scripts/release/sign_windows.py`,
+called by each `deploy-game.sh` just before it publishes (its header explains it).
+
+- **Settings**: `scripts/release/signing.json`, not in git (`signing.example.json`). While `profile` is empty nothing is signed: a release says
+  "SIGNING IS OFF" and goes on. Once it is filled in, a failed signing stops the release before anything is live.
+- **Is it ready?** `python scripts\release\sign_windows.py --check` signs a trial file for real. Every release does this first.
+- **"Azure isn't signed in"**: `az login`, then again.
+- **The signed copies** are in each plugin's `signed\` (City Builder's launcher: `launcher\signed\`, inside the folder Malwarebytes leaves
+  alone). Keep them: every signing makes a different file, and a launcher that differs is an update for every player.
+- After changing the script: `python scripts\release\sign_windows_test.py`, which needs no Azure.
+
 ## 6. What is kept of old releases
 
 One previous release besides the live one: the hub's image (`bacon8:previous`), launcher builds on the hub, and the server images of
@@ -100,3 +113,15 @@ Docker's disk to a hard drive. RaysSpaceSim's build output is already on `F:\Unr
 
 Nightly at 03:10, `scripts\backup.ps1` copies everything git does not hold to `E:\Backups`. Every hub deploy first dumps both
 databases to `backups/`; those are production data.
+
+## 9. The site's mail addresses
+
+| Address | What it is for |
+|---|---|
+| `no-reply@bacon8.net` | Sends the site's mail (`SMTP_USER`, `FROM_EMAIL`) |
+| `support@bacon8.net` | Help, account deletion, orders and billing, privacy requests: the Terms, Privacy, Refunds and Contact pages |
+| `abuse@bacon8.net` | Abuse and security reports: the Contact page |
+| `legal@bacon8.net` | Copyright (DMCA) notices: the Copyright page, and the agent's registration with the US Copyright Office |
+| `admin@bacon8.net` | The operator's own, on no public page: for services that need a contact (`VAPID_SUBJECT`, Let's Encrypt) |
+
+Billing and privacy have no mailbox of their own. The pages' text is in the database: change an address at `/pages/<slug>?edit=1`, and here.

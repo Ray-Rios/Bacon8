@@ -1,0 +1,5 @@
+{
+  "endpoint": "https://wus3.codesigning.azure.net",
+  "account": "<Artifact Signing account>",
+  "profile": "<certificate profile, Public Trust; empty: nothing is signed>"
+}

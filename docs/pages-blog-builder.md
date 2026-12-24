@@ -20,7 +20,7 @@ screens (`/admin/pages`, `/admin/blog-management`) list, start, publish, schedul
 A page's body is JSON in the `pages.content` text column: rows, then columns (with a width), then blocks. Block
 types the editor knows: text, html, quote, callout, divider, embed, api and button, among others. The seven legal
 pages (terms, privacy, refunds, copyright, contact, credits, gems) are seeded by a migration as unpublished
-placeholders, and migrations edited the credits page, so **the JSON shape is a contract**
+placeholders, and migrations edited the credits page and filled in the mail addresses (UPDATING.md §9), so **the JSON shape is a contract**
 other code writes to. Do not change it without a migration. The live credits page is written and published; a new outside
 source in any game goes on it, and `/games` links to it while it is published.
 

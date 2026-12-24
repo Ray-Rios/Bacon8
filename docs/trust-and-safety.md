@@ -28,6 +28,9 @@ REPORT Act); intimate images published without consent must come down within 48 
 - **Removed means gone everywhere**: a blocked SHA-256 is refused by the drive (`Drive.add_file/5`) and by
   every other upload (`Uploads.upload_file/4`), whoever tries it.
 
+**By mail:** `abuse@bacon8.net` takes abuse and security reports, `legal@bacon8.net` copyright notices; it is the address to register
+for the DMCA agent. All the site's addresses: [UPDATING.md](UPDATING.md) §9.
+
 **The owner's steps**, none of them done yet (they can't be done in code): register with NCMEC as an electronic service provider
 (reports are made in their system; the hub records the number); register a DMCA agent with the US
 Copyright Office; publish terms, a privacy page and a "Report" link in the footer; decide the minimum age;

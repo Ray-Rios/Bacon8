@@ -104,3 +104,5 @@ uploads/
 # the to-do list for the hub and every game: it names open security work, and this repository is public. The nightly backup
 # keeps it, and the claude.ai Project has a copy
 /TODO.md
+# which Azure account and certificate profile sign our programs (scripts/release/sign_windows.py); signing.example.json is the pattern
+/scripts/release/signing.json
