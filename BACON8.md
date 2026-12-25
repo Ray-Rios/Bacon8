@@ -112,7 +112,7 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 | Building pieces, placements, item/creature/zone definitions and the 100-slot bank are hub services every game shares (`Bacon8.Building`, `GameContent`, `GameBank`). Bacon World's Studio edits its own rows of the same tables. | One catalogue, one set of rules. |
 | Each download game has its own page in code (`Bacon8Web.Components.GamePage`): pitch, pictures, requirements, and the live build's size. Browser games open the game. | A CMS page can't show whether a build is live. |
 | Deployments and client releases keep the live build and one previous one (`Releases.@keep_others`, each `deploy-game.sh`'s `KEEP_OTHERS`, `bacon8:previous`), and every deploy script clears Docker before and after (`scripts/docker-tidy.sh`). | Disk; each build is gigabytes, and Docker's file on C: only grows. |
-| The download games' launchers ask where the game goes, show where it is, and can move it. RaysSpaceSim's and City Builder's are one program with one file of differences (`Game.cs`); City Builder's needs an account only to download, never to play. | |
+| The download games' launchers ask where the game goes, suggest a folder in `C:\Program Files`, show where it is, and can move it. RaysSpaceSim's and City Builder's are one program with one file of differences (`Game.cs`); City Builder's needs an account only to download, never to play. | |
 | **PvP is one switch a character, kept by the hub** (`Bacon8.Games.Pvp`): off at first, and ten minutes between uses in every game. | So nobody turns it on for a blow and off again, nor gets round it in another game's client. |
 
 ### Rules shared by every game ("change one, change all")

@@ -41,7 +41,7 @@ data:
   # Empty is a supported state: the launcher reports itself unavailable and
   # /launch falls back to recording intent and waiting for a hand-started
   # server. That is the development loop, not a broken deployment.
-  HOLOSIM_IMAGE: "raysspacesim-server:355643e"
+  HOLOSIM_IMAGE: "raysspacesim-server:5dd25dd"
 
   # The address a GAME CLIENT connects to. This is NOT proxied by the nginx
   # ingress - instances speak UDP directly on their assigned port via hostPort,
@@ -84,6 +84,6 @@ data:
   # ToB was on 7810-7814 until then, inside the Holo-sims' range: the eleventh Holo-sim running at once would have
   # taken The RoT's port. TearsOfBabylon.ZoneServers refuses to start a zone whose port falls in RaysSpaceSim's, and
   # a hub test reads this file and fails if any two of these meet.
-  TOB_ZONE_IMAGE: "tob-zone-server:9b5f92c"
+  TOB_ZONE_IMAGE: "tob-zone-server:b533c66-dirty-12241636"
   TOB_ZONE_PUBLIC_HOST: "bacon8.net"
   TOB_ZONE_PORT_BASE: "7900"

@@ -32,6 +32,7 @@ No secrets here (the test database's `POSTGRES_PASSWORD=postgres` is a throwaway
 | `rss_compile.cmd`, `rss_build_compile.cmd` | per-file C++ compile checks (`-SingleFile`, editor can stay open) | `rss_compile.log`, `rss_build_compile.log` |
 | `rss_rebuild.bat` | rebuilds after the editor closes, then reopens it (stashes source on failure) | `rss_build.log` |
 | `import_b8_headless.cmd` | RaysSpaceSim: garments, covers and materials, **the editor closed** | `import_b8_headless.log` |
+| `import_body_headless.cmd <Body>`, `import_hair_headless.cmd <Body> ["<styles>"]` | RaysSpaceSim: a body (before its garments), or hair styles, **the editor closed** | the same name, `.log` |
 | `import_{body,hats,icons,kit,mobs,audio,grown_trees}_headless.cmd` | RaysSpaceSim: those assets, the editor closed | a log of the same name |
 | `b8_fix_materials.cmd`, `covered_masters_headless.cmd`, `hair_masters_headless.cmd`, `*_empty_slots_headless.cmd`, `diag_*_headless.cmd` | RaysSpaceSim: one-off repairs and checks of imported assets | a log of the same name |
 | `art_build.cmd` | `art\pipeline\build.cmd` with a log | `art_build.log` |
