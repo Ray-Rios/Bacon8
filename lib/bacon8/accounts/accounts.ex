@@ -190,6 +190,9 @@ defmodule Bacon8.Accounts do
 
   # ---------------------
   # Enhanced authentication with security checks
+  #
+  # `{:ok, user}`, `{:error, reason}`, or `{:two_factor, user}`: the password is right and the account wants a code as
+  # well. That person is NOT signed in until `finish_two_factor/3` says `{:ok, user}`.
   # ---------------------
   def authenticate_user_secure(identifier, password, opts \\ []) when is_binary(identifier) and is_binary(password) do
     ip_address = Keyword.get(opts, :ip_address)
@@ -209,24 +212,17 @@ defmodule Bacon8.Accounts do
 
         user ->
           if check_password(user, password) do
-            # Additional security checks
-            cond do
-              user.role == "banned" || user.role == "BANNED" ->
-                {:error, :account_banned}
-              
-              user.status == "disabled" ->
-                {:error, :account_disabled}
-              
-              user.locked_until && DateTime.compare(DateTime.utc_now(), user.locked_until) == :lt ->
-                {:error, :account_locked}
-              
-              is_nil(user.email_verified_at) ->
-                {:error, :email_not_verified}
-              
-              true ->
+            case may_sign_in(user) do
+              :ok when user.two_factor_enabled ->
+                {:two_factor, user}
+
+              :ok ->
                 # Reset failed login attempts on successful login
                 reset_failed_login_attempts(user, ip_address, user_agent: user_agent)
                 {:ok, user}
+
+              error ->
+                error
             end
           else
             # Record failed login attempt
@@ -245,6 +241,43 @@ defmodule Bacon8.Accounts do
       
       {:error, _} ->
         {:error, "Too many login attempts. Please try again later."}
+    end
+  end
+
+  defp may_sign_in(user) do
+    cond do
+      user.role == "banned" || user.role == "BANNED" -> {:error, :account_banned}
+      user.status == "disabled" -> {:error, :account_disabled}
+      User.account_locked?(user) -> {:error, :account_locked}
+      is_nil(user.email_verified_at) -> {:error, :email_not_verified}
+      true -> :ok
+    end
+  end
+
+  @doc """
+  The second half of a sign-in `authenticate_user_secure/3` answered `{:two_factor, user}`: the code from the person's
+  authenticator app, or a backup code. A wrong one counts as a failed sign-in. By the account and not the address, so that
+  whoever has the password can't guess codes from many addresses.
+  """
+  def finish_two_factor(%User{id: id}, code, opts \\ []) when is_binary(code) do
+    ip_address = Keyword.get(opts, :ip_address)
+    user_agent = Keyword.get(opts, :user_agent, "Unknown")
+    key = "two_factor:" <> id
+
+    with :ok <- check_login_rate_limit(key),
+         %User{} = user <- Repo.get(User, id),
+         :ok <- may_sign_in(user) do
+      if not user.two_factor_enabled or Bacon8.Accounts.TwoFactor.use_code(user, code) do
+        reset_failed_login_attempts(user, ip_address, user_agent: user_agent)
+        {:ok, user}
+      else
+        Bacon8.Accounts.RateLimit.record_login_attempt(key)
+        record_failed_login(ip_address, user, user.email, user_agent: user_agent)
+        {:error, :invalid_code}
+      end
+    else
+      nil -> {:error, :invalid_credentials}
+      {:error, _} = error -> error
     end
   end
 
@@ -557,29 +590,6 @@ defmodule Bacon8.Accounts do
   end
 
   # ---------------------
-  # Two-factor authentication
-  # ---------------------
-  def enable_two_factor(%User{} = user, secret, backup_codes) do
-    user
-    |> User.two_factor_changeset(%{
-      two_factor_secret: secret,
-      two_factor_enabled: true,
-      two_factor_backup_codes: backup_codes
-    })
-    |> Repo.update()
-  end
-
-  def disable_two_factor(%User{} = user) do
-    user
-    |> User.two_factor_changeset(%{
-      two_factor_secret: nil,
-      two_factor_enabled: false,
-      two_factor_backup_codes: []
-    })
-    |> Repo.update()
-  end
-
-  # ---------------------
   # Delete user
   # ---------------------
 
@@ -614,6 +624,7 @@ defmodule Bacon8.Accounts do
       two_factor_secret: nil,
       two_factor_enabled: false,
       two_factor_backup_codes: [],
+      two_factor_last_step: nil,
       background_custom_data: %{},
       blocked_user_ids: [],
       email_verification_token: nil,

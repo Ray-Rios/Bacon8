@@ -177,6 +177,10 @@ context functions, which always scope by the authenticated user id.
   `session_version` from when they were made, and are good only while the account still has it. A new
   password counts it up, and so does "Sign out everywhere" on the profile. Read a session only through
   `Sessions.user/1`; `Accounts.get_user(session["user_id"])` would let an ended one in.
+- **Two-factor sign-in** (`Bacon8.Accounts.TwoFactor`), off until a person turns it on in the profile's security tab:
+  `authenticate_user_secure/3` then answers `{:two_factor, user}`, which signs nobody in; `finish_two_factor/3` does, with
+  the authenticator app's code or a backup code. The API answers 401 with `error_code: "two_factor_required"` until the
+  login carries `code`. An admin turns it off for someone locked out (`/admin/user-management`).
 - **Wrong passwords** are throttled per address and account (`Bacon8.Accounts.RateLimit`); no account is
   ever locked by them, so nobody can lock another person out.
 - **Dedicated game servers:** `X-API-Key` matching `GAMES_SERVER_API_KEY`, always
@@ -374,7 +378,7 @@ Each of these has already cost a build, an outage, or a security hole.
 
 20. **Only the sign-in page's hand-off sets the browser's session.** `GET /auth/login_success` signs the
     browser in as `user_id` only with `handoff`, a `Phoenix.Token` that `AuthLive` signs for that user
-    after `Accounts.authenticate_user_secure/3` has passed (`AuthController.handoff_token/1`, salt
+    after `Accounts.authenticate_user_secure/3` (and `finish_two_factor/3`, for an account with two-factor sign-in) has passed (`AuthController.handoff_token/1`, salt
     "login handoff", good for 60 seconds), and gives the session a new id. Any other code that wants to sign a browser in
     goes through the same hand-off; never `put_session(:user_id, ...)` from a value a request
     supplied. Tests: `test/bacon8_web/controllers/auth_controller_test.exs`.

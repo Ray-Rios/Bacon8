@@ -42,6 +42,8 @@ defmodule Bacon8Web.AuthLive do
          form_data: form_data,  # Track form data separately
          errors: [],
          action: :login,
+         # set while a person whose password was right owes their second step: %{user, fingerprint, until}
+         two_factor: nil,
          loading: false,
          ip_address: ip_address,
          user_agent: user_agent
@@ -178,6 +180,23 @@ defmodule Bacon8Web.AuthLive do
     end
   end
 
+  # The second step of a sign-in (Bacon8.Accounts.TwoFactor). Who it is stays in this process: the browser sends the code.
+  def handle_event("two_factor", %{"code" => code}, %{assigns: %{two_factor: %{} = step}} = socket) when is_binary(code) do
+    with true <- System.monotonic_time(:second) < step.until,
+         {:ok, user} <- Accounts.finish_two_factor(step.user, code, ip_address: socket.assigns.ip_address, user_agent: socket.assigns.user_agent) do
+      signed_in(socket, user, step.fingerprint)
+    else
+      false -> {:noreply, assign(socket, two_factor: nil, errors: ["That took too long. Please sign in again."])}
+      {:error, :invalid_code} -> {:noreply, assign(socket, errors: ["That code is wrong or already used. Enter the one your app shows now."])}
+      {:error, message} when is_binary(message) -> {:noreply, assign(socket, errors: [message])}
+      {:error, _reason} -> {:noreply, assign(socket, two_factor: nil, errors: ["You can't sign in to this account now."])}
+    end
+  end
+
+  def handle_event("two_factor", _params, socket), do: {:noreply, assign(socket, two_factor: nil)}
+
+  def handle_event("two_factor_cancel", _params, socket), do: {:noreply, assign(socket, two_factor: nil, errors: [])}
+
   # Handle device fingerprint from JavaScript hook
   def handle_event("device_fingerprint", %{"fingerprint" => fingerprint, "platform" => platform, "userAgent" => user_agent}, socket) do
     Logger.info("Received device fingerprint: #{fingerprint}, Platform: #{platform}, UserAgent: #{user_agent}")
@@ -304,29 +323,11 @@ defmodule Bacon8Web.AuthLive do
       case Task.yield(task, 10_000) || Task.shutdown(task) do
       {:ok, {:ok, user}} ->
         # Login tracking is handled by authenticate_user_secure
-        
-        # Get or create device fingerprint if provided
-        if fingerprint do
-          case Bacon8.Security.get_or_create_fingerprint(fingerprint, %{
-            user_agent: user_agent,
-            platform: "web"
-          }) do
-            {:ok, _device_fingerprint} ->
-              Bacon8.Security.associate_fingerprint_with_user(fingerprint, user.id)
-            _ -> :ok
-          end
-        end
-        
-        # Generate JWT token for unified API access
-        {:ok, jwt_token, _claims} = Guardian.encode_and_sign(user)
-        
-        # Set the session with both user_id and jwt_token
-        {:noreply,
-         socket
-         |> assign(loading: false)
-         |> put_flash(:info, "Welcome back, #{user.email}!")
-         |> assign(current_user: user)
-         |> redirect(external: "/auth/login_success?user_id=#{user.id}&token=#{jwt_token}&handoff=#{URI.encode_www_form(Bacon8Web.AuthController.handoff_token(user.id))}")}
+        signed_in(socket, user, fingerprint)
+
+      {:ok, {:two_factor, user}} ->
+        step = %{user: user, fingerprint: fingerprint, until: System.monotonic_time(:second) + 300}
+        {:noreply, assign(socket, loading: false, errors: [], two_factor: step)}
 
       {:ok, {:error, :invalid_credentials}} ->
         # Failed login tracking is handled by authenticate_user_secure
@@ -450,6 +451,28 @@ defmodule Bacon8Web.AuthLive do
     end
   end
 
+  # Everything asked for was right: the hand-off that sets this browser's session.
+  defp signed_in(socket, user, fingerprint) do
+    # Get or create device fingerprint if provided
+    if fingerprint do
+      case Bacon8.Security.get_or_create_fingerprint(fingerprint, %{user_agent: socket.assigns.user_agent, platform: "web"}) do
+        {:ok, _device_fingerprint} -> Bacon8.Security.associate_fingerprint_with_user(fingerprint, user.id)
+        _ -> :ok
+      end
+    end
+
+    # Generate JWT token for unified API access
+    {:ok, jwt_token, _claims} = Guardian.encode_and_sign(user)
+
+    # Set the session with both user_id and jwt_token
+    {:noreply,
+     socket
+     |> assign(loading: false)
+     |> put_flash(:info, "Welcome back, #{user.email}!")
+     |> assign(current_user: user)
+     |> redirect(external: "/auth/login_success?user_id=#{user.id}&token=#{jwt_token}&handoff=#{URI.encode_www_form(Bacon8Web.AuthController.handoff_token(user.id))}")}
+  end
+
   # ----------------
   # Enhanced registration with security features
   # ----------------
@@ -550,6 +573,34 @@ defmodule Bacon8Web.AuthLive do
       <div class="relative z-10 flex items-center justify-center min-h-screen py-12 px-4">
         <div class="glass-dark p-8 rounded-xl shadow-2xl w-full max-w-md">
           
+          <%= if @two_factor do %>
+            <h2 class="text-3xl font-bold text-white text-center mb-6">One more step</h2>
+            <p class="text-gray-300 text-center mb-6">Enter the six-digit code from your authenticator app, or one of your backup codes.</p>
+            <div :if={@errors != []} role="alert" class="bg-red-500 bg-opacity-20 border border-red-500 text-red-200 px-4 py-3 rounded mb-4">
+              <p :for={error <- @errors}><%= error %></p>
+            </div>
+            <form id="two-factor-form" phx-submit="two_factor" class="space-y-4">
+              <div>
+                <label for="two_factor_code" class="block text-white text-sm font-medium mb-2">Code</label>
+                <input
+                  type="text"
+                  name="code"
+                  id="two_factor_code"
+                  required
+                  autofocus
+                  autocomplete="one-time-code"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  maxlength="20"
+                  class="w-full px-4 py-3 glass-dark text-white text-center text-xl tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent rounded-lg"
+                />
+              </div>
+              <button type="submit" class="w-full glass-button hover:glass-button text-white font-medium py-3 rounded-lg">Sign In</button>
+            </form>
+            <p class="mt-6 text-center">
+              <button type="button" phx-click="two_factor_cancel" class="text-blue-400 hover:text-blue-300">Back</button>
+            </p>
+          <% else %>
           <%= if @action == :verify_code do %>
             <!-- Email Verification Form -->
             <h2 class="text-3xl font-bold text-white text-center mb-6">Verify Your Email</h2>
@@ -751,6 +802,7 @@ defmodule Bacon8Web.AuthLive do
                 </p>
               <% end %>
             </div>
+          <% end %>
           <% end %>
           </div>
       </div>

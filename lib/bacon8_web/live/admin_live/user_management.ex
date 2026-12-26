@@ -54,7 +54,7 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
   # Your own account isn't managed here (the page draws no buttons for it): an admin who locks themselves out, or takes
   # their own role away, may leave the site with nobody to let them back in.
   @impl true
-  def handle_event(event, %{"user_id" => id}, %{assigns: %{current_user: %{id: id}}} = socket) when event in ~w(change_role toggle_status delete_user confirm_delete),
+  def handle_event(event, %{"user_id" => id}, %{assigns: %{current_user: %{id: id}}} = socket) when event in ~w(change_role toggle_status delete_user confirm_delete two_factor_off),
     do: {:noreply, put_flash(socket, :error, "You can't do that to your own account.")}
 
   def handle_event("change_role", %{"role" => role, "user_id" => user_id}, socket) when role in ~w(admin gm editor moderator member guest banned) do
@@ -76,6 +76,14 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
   end
 
   def handle_event("change_role", _params, socket), do: {:noreply, put_flash(socket, :error, "There is no such role.")}
+
+  # For a person who has lost both their phone and their backup codes.
+  @impl true
+  def handle_event("two_factor_off", %{"user_id" => user_id}, socket) do
+    {:ok, user} = user_id |> Accounts.get_user!() |> Accounts.TwoFactor.turn_off()
+    Logger.warning("#{socket.assigns.current_user.name} turned off two-factor sign-in for #{user.name}")
+    {:noreply, socket |> assign(users: Accounts.list_users()) |> put_flash(:info, "#{user.name} can sign in with their password alone.")}
+  end
 
   @impl true
   def handle_event("toggle_status", %{"user_id" => user_id}, socket) do
@@ -258,6 +266,16 @@ defmodule Bacon8Web.AdminLive.UserManagementLive do
                               <% end %>
                             </button>
                             
+                            <button
+                              :if={user.two_factor_enabled}
+                              phx-click="two_factor_off"
+                              phx-value-user_id={user.id}
+                              data-confirm={"Turn off two-factor sign-in for #{user.name}? Only when you are sure it is them asking."}
+                              class="px-3 py-1 text-xs font-medium rounded-md transition-colors bg-gray-600 hover:bg-gray-700 text-white"
+                            >
+                              2FA off
+                            </button>
+
                             <%= if @confirm_delete_user_id == user.id do %>
                               <div class="flex space-x-1">
                                 <button 

@@ -894,6 +894,10 @@ defmodule Bacon8Web.ProfileLive do
 
                   <hr class="border-gray-600 my-6">
 
+                  <.live_component module={Bacon8Web.TwoFactorComponent} id="two-factor" user={@user} />
+
+                  <hr class="border-gray-600 my-6">
+
                   <div>
                     <h3 class="text-lg font-medium text-white mb-2">Signed in somewhere you don't recognise?</h3>
                     <p class="text-gray-400 text-sm mb-4">

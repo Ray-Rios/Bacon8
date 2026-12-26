@@ -104,9 +104,8 @@ defmodule Bacon8.MixProject do
       ## E-commerce & Payments
       #{:stripity_stripe, "~> 3.0"},
       #{:decimal, "~> 2.0"},
-      ## 2FA
-      #{:pot, "~> 1.0"},
-      #{:qr_code, "~> 3.1"},
+      # The QR code of two-factor sign-in (Bacon8.Accounts.TwoFactor)
+      {:eqrcode, "~> 0.2"},
       ## File handling
       {:mime, "~> 2.0"},
       # Caching

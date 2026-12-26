@@ -20,7 +20,7 @@ defmodule Bacon8.BuildingTest do
     ids = MapSet.new(Building.catalogue("rays_space_sim"), & &1.id)
     assert MapSet.member?(ids, "P_Barrel") and MapSet.member?(ids, "K_Wall_Stone") and MapSet.member?(ids, "X_Plinth")
     # (2026-12-05: 257 with the scanned Fern and DryBranches; 2026-12-07: 256, the willow retired)
-    assert Enum.count(Building.catalogue("tears_of_babylon")) == 256
+    assert Enum.count(Building.catalogue("tears_of_babylon")) == 258
     refute MapSet.member?(ids, "P_TreeWillow")
     # its own explosive barrel (2026-11-25), only in its catalogue
     assert Building.asset("tears_of_babylon", "X_ExplosiveBarrel").model == "Barrel"

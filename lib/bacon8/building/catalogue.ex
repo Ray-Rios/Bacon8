@@ -20,7 +20,7 @@ defmodule Bacon8.Building.Catalogue do
             RockMossyCluster RopeCoil Rug Sack SackPile SaplingBirch SaplingOak SaplingPine Scarecrow Scroll
             SignHanging Signpost Skull Statue SteppingStones Stool Stump StumpHollow StumpMossy Table
             TableRound Tent Throne Tombstone TorchSconce TrainingDummy TreeBirch TreeBlossom TreeDead
-            TreeEnchanted TreeOak TreePine Waystone WeaponRack Well Wheelbarrow Woodpile
+            TreeDead2 TreeEnchanted TreeOak TreeOak2 TreePine Waystone WeaponRack Well Wheelbarrow Woodpile
             Workbench)
   @kit ~w(Arch_Brick Arch_Passageway_Stone Arch_Ruined_Stone Arch_Stone Arch_Stone_Ornate Arch_Wood_Rough
           Beam_Wood Chimney_Stone Door_Barn_Sliding Door_Cathedral_Arched Door_Gate_Double_Wood Door_Gate_Iron_Ornate
@@ -52,7 +52,7 @@ defmodule Bacon8.Building.Catalogue do
   # gone 2026-12-07, the owner: "remove willow trees" - the placed ones became birches, games_repo migration
   # 20261208000000)
   @plants ~w(Bush BushFlowers Fern DryBranches GrassTuft Mushrooms Stump StumpHollow StumpMossy Log LogHollow LogCluster
-             TreeBirch TreeBlossom TreeDead TreeEnchanted TreeOak TreePine SaplingBirch
+             TreeBirch TreeBlossom TreeDead TreeDead2 TreeEnchanted TreeOak TreeOak2 TreePine SaplingBirch
              SaplingOak SaplingPine Haystack)
   @rocks ~w(Boulder BoulderGranite Rock1 Rock2 Rock3 RockGraniteCluster RockMossy RockMossyCluster
             OreDarkVein CrystalsBlue CrystalsPurple CrystalsGreen PebblesScatter SteppingStones)

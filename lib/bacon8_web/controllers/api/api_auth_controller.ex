@@ -84,12 +84,22 @@ defmodule Bacon8Web.Api.ApiAuthController do
     end
   end
 
-  # POST /api/auth/login - Accept email or username
-  def login(conn, %{"email" => identifier, "password" => password}) do
+  # POST /api/auth/login - Accept email or username. An account with two-factor sign-in needs `code` too: without one the
+  # answer is a 401 with error_code "two_factor_required", with a wrong one "two_factor_invalid".
+  def login(conn, %{"email" => identifier, "password" => password} = params) do
     ip_address = Bacon8.Accounts.RateLimit.get_client_ip(conn)
     user_agent = get_user_agent(conn)
 
-    case Accounts.authenticate_user_secure(identifier, password, ip_address: ip_address, user_agent: user_agent) do
+    code = if is_binary(params["code"]), do: String.trim(params["code"]), else: ""
+
+    answer =
+      case Accounts.authenticate_user_secure(identifier, password, ip_address: ip_address, user_agent: user_agent) do
+        {:two_factor, _user} when code == "" -> {:error, :two_factor_required}
+        {:two_factor, user} -> Accounts.finish_two_factor(user, code, ip_address: ip_address, user_agent: user_agent)
+        other -> other
+      end
+
+    case answer do
       {:ok, user} ->
         # Generate JWT token using Guardian
         case Guardian.encode_and_sign(user) do
@@ -132,6 +142,20 @@ defmodule Bacon8Web.Api.ApiAuthController do
         |> put_status(:unauthorized)
         |> json(%{success: false, error: "Invalid email or password"})
 
+      {:error, :two_factor_required} ->
+        conn
+        |> put_status(:unauthorized)
+        |> json(%{
+          success: false,
+          error_code: "two_factor_required",
+          error: "Enter the six-digit code from your authenticator app, or a backup code. If there is nowhere to enter it, update this program."
+        })
+
+      {:error, :invalid_code} ->
+        conn
+        |> put_status(:unauthorized)
+        |> json(%{success: false, error_code: "two_factor_invalid", error: "That code is wrong or already used. Enter the one your app shows now."})
+
       {:error, :account_locked} ->
         conn
         |> put_status(:locked)
@@ -162,8 +186,8 @@ defmodule Bacon8Web.Api.ApiAuthController do
   end
 
   # POST /api/auth/login - Alternative with username parameter
-  def login(conn, %{"username" => identifier, "password" => password}) do
-    login(conn, %{"email" => identifier, "password" => password})
+  def login(conn, %{"username" => identifier, "password" => password} = params) do
+    login(conn, %{"email" => identifier, "password" => password, "code" => params["code"]})
   end
 
   # POST /api/auth/login - Handle missing credentials

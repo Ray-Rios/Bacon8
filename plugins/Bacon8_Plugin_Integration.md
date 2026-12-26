@@ -214,6 +214,10 @@ POST /api/auth/login
   "is_admin": false, "email_verified": true } }
 ```
 
+An account with two-factor sign-in answers 401 with `error_code: "two_factor_required"`: ask the player for the code from
+their authenticator app (or a backup code) and send the same request again with `"code": "123456"`. A wrong one is 401 with
+`error_code: "two_factor_invalid"`.
+
 Failures: 401 bad credentials, 403 `error_code: "email_not_verified"`, 423 locked after repeated failures,
 429 rate limited (the login bucket is small: about 5 attempts per 5 minutes per address; do not retry in a
 loop). Other auth routes: `POST /api/auth/register`, `/verify-code` (6-digit email code), `/verify-email`,

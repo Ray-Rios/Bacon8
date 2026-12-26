@@ -21,9 +21,11 @@ defmodule Bacon8.Accounts.User do
     field :is_admin, :boolean, default: false
     field :status, :string, default: "active"
     field :role, :string, default: "member"
-    field :two_factor_secret, :string
+    # Two-factor sign-in (Bacon8.Accounts.TwoFactor): the secret encrypted, the backup codes hashed
+    field :two_factor_secret, :string, redact: true
     field :two_factor_enabled, :boolean, default: false
-    field :two_factor_backup_codes, {:array, :string}, default: []
+    field :two_factor_backup_codes, {:array, :string}, default: [], redact: true
+    field :two_factor_last_step, :integer
     field :position_x, :float, default: 400.0
     field :position_y, :float, default: 300.0
     field :last_activity, :utc_datetime
@@ -285,7 +287,7 @@ defmodule Bacon8.Accounts.User do
   # Two-factor authentication changeset
   def two_factor_changeset(user, attrs) do
     user
-    |> cast(attrs, [:two_factor_secret, :two_factor_enabled, :two_factor_backup_codes])
+    |> cast(attrs, [:two_factor_secret, :two_factor_enabled, :two_factor_backup_codes, :two_factor_last_step])
   end
 
   # Password validation
@@ -294,15 +296,6 @@ defmodule Bacon8.Accounts.User do
   end
 
   def valid_password?(_, _), do: false
-
-  # Two-factor authentication helpers
-  def generate_two_factor_secret do
-    :crypto.strong_rand_bytes(20) |> Base.encode32()
-  end
-
-  def generate_backup_codes do
-    for _ <- 1..10, do: :crypto.strong_rand_bytes(4) |> Base.encode16()
-  end
 
   # CMS Role capabilities (integrated from CMS system)
   def get_capabilities(%__MODULE__{role: role}) do
