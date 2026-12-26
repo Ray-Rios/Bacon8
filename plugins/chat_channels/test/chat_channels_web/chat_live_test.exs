@@ -63,6 +63,46 @@ defmodule ChatChannelsWeb.ChatLiveTest do
     fun.() || (tries > 0 && (Process.sleep(25); eventually(fun, tries - 1)))
   end
 
+  describe "typing" do
+    setup do
+      channel = channel_fixture(%{name: "typing-#{System.unique_integer([:positive])}"})
+      ada = verified(%{name: "Ada"})
+      {:ok, hers, _html} = live(signed_in(ada), "/chat/#{channel.id}")
+      {:ok, mine, _html} = live(signed_in(verified(%{name: "Bob"})), "/chat/#{channel.id}")
+      assert eventually(fn -> render(mine) =~ "2 online" end)
+      %{channel: channel, ada: ada, hers: hers, mine: mine}
+    end
+
+    defp press(view, key), do: view |> element("#chat-input-textarea") |> render_keydown(%{"key" => key})
+    defp notice(view), do: view |> element("#typing-notice") |> render()
+
+    test "the others see who is typing, not the one who types", %{hers: hers, mine: mine} do
+      refute notice(mine) =~ "typing..."
+      press(hers, "a")
+      assert eventually(fn -> notice(mine) =~ "Ada is typing..." end)
+      refute notice(hers) =~ "is typing"
+    end
+
+    test "Enter isn't typing", %{hers: hers, mine: mine} do
+      press(hers, "Enter")
+      Process.sleep(50)
+      refute notice(mine) =~ "is typing"
+    end
+
+    test "the message takes the notice away", %{hers: hers, mine: mine} do
+      press(hers, "a")
+      assert eventually(fn -> notice(mine) =~ "Ada is typing..." end)
+      hers |> form("form[phx-submit=send_message]", %{message: "hello"}) |> render_submit()
+      assert eventually(fn -> not (notice(mine) =~ "is typing") end)
+    end
+
+    test "an old timer leaves a newer notice up", %{ada: ada, mine: mine} do
+      send(mine.pid, {:user_typing, ada.id})
+      send(mine.pid, {:stop_typing, ada.id, make_ref()})
+      assert notice(mine) =~ "Ada is typing..."
+    end
+  end
+
   describe "sending a message" do
     defp messages_in(channel), do: Bacon8.Repo.all(from m in ChatChannels.Message, where: m.channel_id == ^channel.id, preload: [:attachments])
 

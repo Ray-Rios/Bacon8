@@ -69,7 +69,7 @@ defmodule ChatChannelsWeb.ChatLive do
         allow_invites: ChatChannels.allow_invites?(user.id),
         last_read_message_id: nil,
         last_seen_at: nil,
-        typing_users: MapSet.new(),
+        typing_users: %{},
         show_create_channel_form: false,
         creating_user_channel: false,
         channel_form: to_form(ChatChannels.change_channel(%ChatChannels.Channel{})),
@@ -204,6 +204,7 @@ defmodule ChatChannelsWeb.ChatLive do
           active_stream: active_stream,
           page_title: "Chat - #{channel.name}",
           online_users: online_users,
+          typing_users: %{},
           can_moderate: can_moderate,
           loading: false
         )
@@ -396,6 +397,9 @@ defmodule ChatChannelsWeb.ChatLive do
   end
 
   def handle_info({:new_message, message}, socket) do
+    # Who has just sent something isn't typing any more
+    socket = assign(socket, typing_users: Map.delete(socket.assigns.typing_users, message.user_id))
+
     if message.reply_to_id do
       # It's a reply, update the root parent message recursively
       root_id = get_root_message_id(message)
@@ -668,12 +672,11 @@ defmodule ChatChannelsWeb.ChatLive do
 
   def handle_info({:user_typing, user_id}, socket) do
     if user_id != socket.assigns.current_user.id do
-      typing_users = MapSet.put(socket.assigns.typing_users, user_id)
+      # Gone 3 seconds after their last key: a later notice's ref replaces this one's, whose timer then does nothing
+      ref = make_ref()
+      Process.send_after(self(), {:stop_typing, user_id, ref}, 3000)
 
-      # Remove typing indicator after 3 seconds
-      Process.send_after(self(), {:stop_typing, user_id}, 3000)
-
-      {:noreply, assign(socket, typing_users: typing_users)}
+      {:noreply, assign(socket, typing_users: Map.put(socket.assigns.typing_users, user_id, ref))}
     else
       {:noreply, socket}
     end
@@ -699,9 +702,11 @@ defmodule ChatChannelsWeb.ChatLive do
     {:noreply, assign(socket, online_users: online_users)}
   end
 
-  def handle_info({:stop_typing, user_id}, socket) do
-    typing_users = MapSet.delete(socket.assigns.typing_users, user_id)
-    {:noreply, assign(socket, typing_users: typing_users)}
+  def handle_info({:stop_typing, user_id, ref}, socket) do
+    case socket.assigns.typing_users do
+      %{^user_id => ^ref} = typing -> {:noreply, assign(socket, typing_users: Map.delete(typing, user_id))}
+      _ -> {:noreply, socket}
+    end
   end
 
   def handle_info({:stream_started, session}, socket) do
@@ -728,6 +733,9 @@ defmodule ChatChannelsWeb.ChatLive do
     new_content = (socket.assigns.message_content || "") <> emoji
     {:noreply, assign(socket, message_content: new_content)}
   end
+
+  # Names come from the channel's presence list, so somebody who has left isn't shown.
+  defp typing_names(typing, online), do: for(u <- online, is_map_key(typing, u.id), do: Map.get(u, :name) || "Somebody")
 
   @impl true
   def render(assigns) do
@@ -826,6 +834,7 @@ defmodule ChatChannelsWeb.ChatLive do
         <%!-- Reply Form - Rendered outside the stream for proper upload handling --%>
     <.reply_form :if={@replying_to_message_id} reply_message_content={@reply_message_content} replying_to_message_id={@replying_to_message_id} uploads={@uploads} />
 
+    <.typing_notice names={typing_names(@typing_users, @online_users)} />
     <.composer current_message={@current_message} uploads={@uploads} />
         </div>
       </div>

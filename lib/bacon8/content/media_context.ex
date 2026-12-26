@@ -24,16 +24,6 @@ defmodule Bacon8.Content.Media do
     |> Repo.insert()
   end
 
-  def link_media_to_post(_media_id, _post_id, _role \\ "inline") do
-    # TODO: implement linking via post_media table
-    {:error, :not_implemented}
-  end
-
-  # Placeholder for generating presigned URLs (S3 or other providers)
-  def generate_presigned_upload(_user, _opts \\ %{}) do
-    {:ok, %{upload_url: "/temp-upload", key: "temp-key"}}
-  end
-
   def list_all_media do
     # Exclude media uploaded by banned users
     from(m in UserMedia,

@@ -9,9 +9,23 @@ defmodule ChatChannelsWeb.ChatLive.Messages do
   require Logger
   alias Phoenix.PubSub
 
+  # Each viewer drops the notice 3 s after the last one (`{:user_typing, _}` in ChatLive), so one every 2 s keeps it up.
+  @typing_every_ms 2_000
+
+  # Enter sends the message; it isn't typing.
+  def handle_event("typing", %{"key" => "Enter"}, socket), do: {:noreply, socket}
+
   def handle_event("typing", _params, socket) do
-    # TODO: Implement typing indicators
-    {:noreply, socket}
+    %{current_user: user, current_channel: channel} = socket.assigns
+    now = System.monotonic_time(:millisecond)
+    last = socket.assigns[:typing_sent_at]
+
+    if user.role != "banned" and (is_nil(last) or now - last >= @typing_every_ms) and can_access_channel?(channel, user) do
+      PubSub.broadcast(Bacon8.PubSub, "channel:#{channel.id}", {:user_typing, user.id})
+      {:noreply, assign(socket, typing_sent_at: now)}
+    else
+      {:noreply, socket}
+    end
   end
 
   # A message needs text or at least one attachment. With only attachments the text is stored blank.

@@ -71,7 +71,9 @@ defmodule Bacon8.EmailsTest do
   test "the log: newest first, and never without an address" do
     {:ok, _} = EmailLogging.create_email_log(%{to: "a@x.test", subject: "Old", status: "sent", sent_at: ~U[2026-01-01 00:00:00Z]})
     {:ok, new} = EmailLogging.create_email_log(%{to: "b@x.test", subject: "New", status: "failed", error: "no", sent_at: ~U[2026-02-01 00:00:00Z]})
-    assert [%{subject: "New"}, %{subject: "Old"} | _] = EmailLogging.list_email_logs()
+    # only these two: a mail another test sent in the background may be logged meanwhile
+    logged = for %{to: to, subject: subject} <- EmailLogging.list_email_logs(), to in ["a@x.test", "b@x.test"], do: subject
+    assert logged == ["New", "Old"]
     assert EmailLogging.get_email_log!(new.id).error == "no"
     assert {:error, _} = EmailLogging.create_email_log(%{subject: "x", status: "sent"})
   end

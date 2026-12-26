@@ -90,10 +90,10 @@ defmodule Bacon8Web.Endpoint do
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
   plug Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
+    # Files of up to 26 MB: the page builder posts pictures and files to /editor/media, up to
+    # Bacon8.Content.InlineMedia's 25 MB (Plug's default is 8 MB). They go to disk; what a form keeps in memory is 8 MB.
+    parsers: [:urlencoded, {:multipart, length: 8_000_000, file_length: 26_000_000}, :json],
     pass: ["*/*"],
-    # Multipart bodies up to 26 MB: the page builder posts pictures and files to /editor/media,
-    # up to Bacon8.Content.InlineMedia's 25 MB (Plug's default is 8 MB).
     length: 26_000_000,
     json_decoder: Phoenix.json_library(),
     # Keeps the raw body of payment webhooks for signature checks.

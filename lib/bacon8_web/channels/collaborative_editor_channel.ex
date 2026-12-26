@@ -7,34 +7,28 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
   - Presence tracking (who's editing)
   - Cursor positions and selections
   - User awareness (names, colors)
+
+  Who is editing is who signed in to the socket (`Bacon8Web.UserSocket`), never an id the browser sends. Only the roles
+  that write content may join, and nobody's email address is sent out.
+
+  The updates are kept in memory on one node while it runs. The document itself is saved by the page's own form
+  (`editor-autosave`), so nothing here is written to the database.
   """
   
   use Bacon8Web, :channel
   alias Bacon8.Accounts
+  alias Bacon8.Content.Moderation
 
   @impl true
-  def join("collab:" <> document_id, %{"user_id" => user_id} = _payload, socket) do
-    # Verify user has access to this document
-    # For now, we'll allow any authenticated user
-    # TODO: Add permission checking based on document type (blog post, page, etc.)
-    
-    user = Accounts.get_user!(user_id)
-    
-    # Track presence
-    send(self(), {:after_join, document_id})
-    
-    socket = 
-      socket
-      |> assign(:document_id, document_id)
-      |> assign(:user, user)
-      |> assign(:user_id, user_id)
-    
-    {:ok, %{document_id: document_id}, socket}
-  end
+  def join("collab:" <> document_id, _payload, socket) do
+    user = Accounts.get_user!(socket.assigns.user_id)
 
-  @impl true
-  def join("collab:" <> _document_id, _payload, _socket) do
-    {:error, %{reason: "unauthorized"}}
+    if Moderation.staff?(user) do
+      send(self(), {:after_join, document_id})
+      {:ok, %{document_id: document_id}, socket |> assign(:document_id, document_id) |> assign(:user, user)}
+    else
+      {:error, %{reason: "unauthorized"}}
+    end
   end
 
   @impl true
@@ -45,8 +39,7 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
       socket.assigns.user_id,
       %{
         user_id: socket.assigns.user_id,
-        name: socket.assigns.user.name || socket.assigns.user.email,
-        email: socket.assigns.user.email,
+        name: display_name(socket.assigns.user),
         avatar_url: socket.assigns.user.avatar_url,
         avatar_color: socket.assigns.user.avatar_color || "#3B82F6",
         online_at: System.system_time(:second)
@@ -71,8 +64,6 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
     # Y.js sync step 1: Client sends state vector, server responds with missing updates
     document_id = socket.assigns.document_id
     
-    # Get missing updates from persistent storage
-    # For now, we'll use ETS/Redis for ephemeral storage
     missing_updates = get_missing_updates(document_id, vector)
     
     {:reply, {:ok, %{updates: missing_updates}}, socket}
@@ -84,8 +75,8 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
     document_id = socket.assigns.document_id
     user_id = socket.assigns.user_id
     
-    # Store update for persistence and sync
-    store_update(document_id, update)
+    # Kept for whoever joins later
+    store_update(document_id, user_id, update)
     
     # Broadcast to all other users editing this document (except sender)
     broadcast_from(socket, "sync_update", %{
@@ -118,7 +109,7 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
     
     broadcast_from(socket, "cursor_update", %{
       user_id: user_id,
-      name: user.name || user.email,
+      name: display_name(user),
       color: user.avatar_color || "#3B82F6",
       position: position,
       selection: selection
@@ -135,7 +126,7 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
     
     broadcast_from(socket, "user_typing", %{
       user_id: user_id,
-      name: user.name || user.email
+      name: display_name(user)
     })
     
     {:noreply, socket}
@@ -143,21 +134,24 @@ defmodule Bacon8Web.CollaborativeEditorChannel do
 
   # Private helper functions
 
+  defp display_name(user), do: user.name || "Editor"
+
+  # What the browser sends is its whole state (Y.encodeStateAsUpdate), so the newest from each editor is all there is to
+  # keep; Yjs merges them, and ignores what it already has.
   defp get_missing_updates(document_id, _vector) do
-    # TODO: Implement persistent storage (PostgreSQL or Redis)
-    # For now, return empty - full sync on join
     case :ets.lookup(:yjs_documents, document_id) do
-      [{^document_id, updates}] -> updates
+      [{^document_id, updates}] -> Map.values(updates)
       [] -> []
     end
   end
 
-  defp store_update(document_id, update) do
-    # TODO: Implement persistent storage
-    # Store in ETS for ephemeral session storage
-    :ets.insert(:yjs_documents, {document_id, update})
-    
-    # TODO: Periodically persist to PostgreSQL for long-term storage
-    # Store as binary blob with timestamp
+  defp store_update(document_id, user_id, update) do
+    known =
+      case :ets.lookup(:yjs_documents, document_id) do
+        [{^document_id, updates}] -> updates
+        [] -> %{}
+      end
+
+    :ets.insert(:yjs_documents, {document_id, Map.put(known, user_id, update)})
   end
 end

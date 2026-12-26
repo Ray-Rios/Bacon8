@@ -1153,6 +1153,19 @@ defmodule ChatChannelsWeb.ChatComponents do
     """
   end
 
+  @doc "Who is typing in the open channel. The line keeps its height when nobody is, so the messages don't jump."
+  attr :names, :list, required: true
+  def typing_notice(assigns) do
+    ~H"""
+    <div id="typing-notice" class="h-4 px-3 text-xs leading-4 text-gray-400 truncate" aria-live="polite">{typing_text(@names)}</div>
+    """
+  end
+
+  defp typing_text([]), do: ""
+  defp typing_text([a]), do: "#{a} is typing..."
+  defp typing_text([a, b]), do: "#{a} and #{b} are typing..."
+  defp typing_text(names), do: "#{length(names)} people are typing..."
+
   @doc """
   The message box: attachments in progress, the text field, the buttons.
   """

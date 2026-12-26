@@ -22,22 +22,4 @@ defmodule Bacon8Web.Api.ApiController do
     |> put_resp_header("content-type", "application/json")
     |> json(response)
   end
-
-  @doc """
-  POST /api/sessions
-  Creates a new game session matching the Rust API format.
-  TODO: Implement when game functionality is ready
-  """
-  def create_session(conn, _params) do
-    response = %{
-      success: false,
-      data: nil,
-      message: "Game sessions not yet implemented"
-    }
-
-    conn
-    |> put_status(:not_implemented)
-    |> put_resp_header("content-type", "application/json")
-    |> json(response)
-  end
 end

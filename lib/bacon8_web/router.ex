@@ -412,7 +412,6 @@ defmodule Bacon8Web.Router do
     pipe_through :api
 
     get "/status", Api.ApiController, :status
-    post "/sessions", Api.ApiController, :create_session
   end
 
 

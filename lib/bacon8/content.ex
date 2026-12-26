@@ -220,20 +220,11 @@ defmodule Bacon8.Content do
     |> Repo.preload(:user)
   end
 
-  def list_posts_by_type(_post_type) do
-    # Post type functionality not implemented in current schema
-    # Return all posts for now
-    from(p in Post, order_by: [desc: p.inserted_at])
-    |> Repo.all()
-    |> Repo.preload(:user)
-  end
-
   def list_posts_with_filters(opts \\ []) do
     query = from(p in Post, order_by: [desc: p.inserted_at])
     
     query
     |> maybe_filter_by_status(opts[:status])
-    |> maybe_filter_by_type(opts[:post_type])
     |> maybe_filter_by_user(opts[:user_id])
     |> Repo.all()
     |> Repo.preload(:user)
@@ -246,12 +237,6 @@ defmodule Bacon8.Content do
       :draft -> false
     end
     from(p in query, where: p.is_published == ^is_published)
-  end
-
-  defp maybe_filter_by_type(query, nil), do: query
-  defp maybe_filter_by_type(query, _post_type) do
-    # Post type functionality not implemented in current schema
-    query
   end
 
   defp maybe_filter_by_user(query, nil), do: query
