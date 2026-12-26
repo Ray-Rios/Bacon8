@@ -210,6 +210,18 @@ defmodule Bacon8.Plugin do
   @doc "Deletes this plugin's content of `type` with `id` (a moderator's decision). `:ok`, `{:error, reason}` or `:unknown`."
   @callback moderation_remove(type :: String.t(), id :: String.t()) :: :ok | {:error, term()} | :unknown
 
+  @doc """
+  True when the hub keeps this game's bags and bank by the plugin's own rules. The bank and the jeweller every game
+  shares (`PUT .../bank`, `POST .../gems/jeweller/buy`) then refuse it: each would let a game write what it likes.
+  """
+  @callback keeps_bags?() :: boolean()
+
+  @doc "A character's `stats` as the games API shows them (`Bacon8.Games.GameCharacter`)."
+  @callback character_stats(character :: struct()) :: map()
+
+  @doc "The `stats` a game sends for a character, without what it may not write."
+  @callback clean_character_stats(stats :: map()) :: map()
+
   @slug_format ~r/\A[a-z][a-z0-9_]*\z/
 
   @doc false
@@ -290,12 +302,19 @@ defmodule Bacon8.Plugin do
       def moderation_subject(_type, _id), do: :unknown
       @impl true
       def moderation_remove(_type, _id), do: :unknown
+      @impl true
+      def keeps_bags?, do: false
+      @impl true
+      def character_stats(character), do: character.stats
+      @impl true
+      def clean_character_stats(stats), do: stats
 
       defoverridable game: 0, routes: 0, previous_slugs: 0, mount: 0, requires: 0, children: 0,
                      retains_user_data?: 1, storage_refs: 0, nav_links: 1, profile_tabs: 1,
                      raw_body_paths: 0, private_models: 0, private_upload?: 1, may_read_upload?: 2, upload_usage: 1, admin_tools: 0, admin_dashboard: 0, admin_nav: 0, desktop_apps: 1,
                      entitlement_kinds: 0, game_stats: 0, on_activate: 0, on_deactivate: 0, hub_event: 1,
-                     moderation_subject: 2, moderation_remove: 2
+                     moderation_subject: 2, moderation_remove: 2, keeps_bags?: 0,
+                     character_stats: 1, clean_character_stats: 1
     end
   end
 end

@@ -1,7 +1,7 @@
 defmodule Bacon8Web.Api.GemsController do
   @moduledoc """
-  The jeweller's Gem-only sets for the games that keep their own bags (2026-11-24; `Bacon8.GemShop`): Tears of Babylon
-  and RaysSpaceSim. `/api/games/:game_slug/gems/...`
+  The jeweller's Gem-only sets (2026-11-24; `Bacon8.GemShop`): the list for every game, the buying for
+  those that keep their own bags (RaysSpaceSim). `/api/games/:game_slug/gems/...`
 
     * `GET  jeweller?body=female` - `{balance, price, stock: [%{item_id, name, set, slots, pieces}]}`
     * `POST jeweller/buy` - `item_id`, `character_id`, `body`, `nonce` (one per click): spends the Gems and answers
@@ -9,7 +9,8 @@ defmodule Bacon8Web.Api.GemsController do
       nonce again charges nothing and answers the same pieces (`charged: false`).
 
   Authorized as the player (bearer token) or as a game server (`X-API-Key`, with `user_id`: the player it buys for).
-  The character must be that player's, in this game. Bacon World buys through its own jeweller.
+  The character must be that player's, in this game. A game whose plugin keeps its bags
+  (`c:Bacon8.Plugin.keeps_bags?/0`: Bacon World, Tears of Babylon) buys through its own inventory.
   """
 
   use Bacon8Web, :controller
@@ -28,7 +29,7 @@ defmodule Bacon8Web.Api.GemsController do
 
   def buy(conn, %{"game_slug" => slug} = params) do
     with {:ok, game} <- fetch_game(slug),
-         :ok <- if(slug == "bacon_world", do: {:error, 403, "Bacon World buys from its own jeweller."}, else: :ok),
+         :ok <- if(Bacon8.Plugins.keeps_bags?(slug), do: {:error, 403, "This game buys its sets through its own inventory."}, else: :ok),
          {:ok, user} <- resolve_user(conn, params, true),
          %Games.GameCharacter{} = character <- Games.get_owned_character(game.id, user.id, params["character_id"]) || {:error, 404, "Character not found"},
          {:ok, result} <- GemShop.buy(slug, user, %{id: character.id, name: character.name}, to_string(params["item_id"] || ""), body(params), params["nonce"]) do

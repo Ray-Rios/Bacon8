@@ -69,6 +69,15 @@ defmodule Bacon8.GameBank do
 
   def put(_slug, _user_id, _data, _revision), do: {:error, "A write names the revision it read."}
 
+  @doc "The bank's row, made if there is none, held until the transaction this is called in ends (`write/2`)."
+  def lock(slug, user_id) do
+    GamesRepo.insert!(%__MODULE__{user_id: user_id, game_slug: slug, data: %{"slots" => %{}, "coins" => 0}}, on_conflict: :nothing, conflict_target: [:user_id, :game_slug])
+    GamesRepo.one!(from b in __MODULE__, where: b.user_id == ^user_id and b.game_slug == ^slug, lock: "FOR UPDATE")
+  end
+
+  @doc "Writes a bank held by `lock/2`: a plugin that keeps its game's bags moves an item between the two at once."
+  def write(%__MODULE__{} = row, data), do: row |> Ecto.Changeset.change(data: data, revision: row.revision + 1) |> GamesRepo.update!()
+
   # only bank slots with an item and a count, and the coins
   defp clean(%{} = data) do
     slots = with %{} = slots <- Map.get(data, "slots", %{}), do: Map.new(slots, fn {k, v} -> {k, whole_qty(v)} end)

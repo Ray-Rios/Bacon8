@@ -51,7 +51,7 @@ defmodule Bacon8Web.Api.GamesController do
     with {:ok, game} <- fetch_game(slug),
          {:ok, user_id} <- resolve_user_id(conn, params) do
       characters = Games.list_characters(game.id, user_id)
-      json(conn, %{success: true, characters: Enum.map(characters, &character_json/1)})
+      json(conn, %{success: true, characters: Enum.map(characters, &character_json(slug, &1))})
     else
       {:error, status, message} -> error_response(conn, status, message)
     end
@@ -65,7 +65,7 @@ defmodule Bacon8Web.Api.GamesController do
         "game_id" => game.id,
         "user_id" => user_id,
         "name" => params["name"],
-        "stats" => params["stats"] || %{},
+        "stats" => Bacon8.Plugins.clean_character_stats(slug, params["stats"] || %{}),
         "settings" => params["settings"] || %{}
       }
 
@@ -73,7 +73,7 @@ defmodule Bacon8Web.Api.GamesController do
         {:ok, character} ->
           conn
           |> put_status(:created)
-          |> json(%{success: true, character: character_json(character)})
+          |> json(%{success: true, character: character_json(slug, character)})
 
         {:error, changeset} ->
           error_response(conn, 422, changeset_errors(changeset))
@@ -88,7 +88,7 @@ defmodule Bacon8Web.Api.GamesController do
     with {:ok, game} <- fetch_game(slug),
          {:ok, user_id} <- resolve_user_id(conn, params),
          %Games.GameCharacter{} = character <- Games.get_owned_character(game.id, user_id, id) do
-      json(conn, %{success: true, character: character_json(character)})
+      json(conn, %{success: true, character: character_json(slug, character)})
     else
       {:error, status, message} -> error_response(conn, status, message)
       nil -> error_response(conn, 404, "Character not found")
@@ -103,12 +103,12 @@ defmodule Bacon8Web.Api.GamesController do
       attrs =
         %{}
         |> maybe_put("name", params["name"])
-        |> maybe_put("stats", params["stats"])
+        |> maybe_put("stats", Bacon8.Plugins.clean_character_stats(slug, params["stats"]))
         |> maybe_put("settings", params["settings"])
         |> Map.put("last_played_at", DateTime.utc_now() |> DateTime.truncate(:second))
 
       case Games.update_character(character, attrs) do
-        {:ok, updated} -> json(conn, %{success: true, character: character_json(updated)})
+        {:ok, updated} -> json(conn, %{success: true, character: character_json(slug, updated)})
         {:error, changeset} -> error_response(conn, 422, changeset_errors(changeset))
       end
     else
@@ -160,7 +160,7 @@ defmodule Bacon8Web.Api.GamesController do
           json(conn, %{
             success: true,
             session_id: session_id,
-            character: character_json(character)
+            character: character_json(slug, character)
           })
 
         {:error, :not_found} ->
@@ -238,7 +238,7 @@ defmodule Bacon8Web.Api.GamesController do
         true ->
           case Games.set_instance_location(game.id, user_id, id, instance_id, params["location"]) do
             {:ok, character} ->
-              json(conn, %{success: true, character: character_json(character)})
+              json(conn, %{success: true, character: character_json(slug, character)})
 
             {:error, :not_found} ->
               error_response(conn, 404, "Character not found")
@@ -570,12 +570,12 @@ defmodule Bacon8Web.Api.GamesController do
   defp maybe_put(map, _key, nil), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
-  defp character_json(character) do
+  defp character_json(slug, character) do
     %{
       id: character.id,
       game_id: character.game_id,
       name: character.name,
-      stats: character.stats,
+      stats: Bacon8.Plugins.character_stats(slug, character),
       settings: character.settings,
       pvp: Games.Pvp.json(character),
       # Resume-in-instance: non-null means "the last session ended inside this

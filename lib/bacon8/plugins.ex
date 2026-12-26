@@ -241,10 +241,23 @@ defmodule Bacon8.Plugins do
   Returns `{kinds, prefixes}`.
   """
   def game_entitlement_kinds(game_slug) when is_binary(game_slug) do
-    mod = Enum.find(installed(), fn m -> match?(%{slug: ^game_slug}, game_info(m)) end)
+    mod = by_game(game_slug)
     prefixes = Enum.uniq([game_slug, String.replace(game_slug, "-", "_")] ++ if(mod, do: [mod.slug()], else: []))
     {if(mod, do: mod.entitlement_kinds(), else: []), prefixes}
   end
+
+  @doc "The installed plugin whose game this is, or nil."
+  def by_game(game_slug), do: Enum.find(installed(), fn m -> match?(%{slug: ^game_slug}, game_info(m)) end)
+
+  @doc "Does the game's plugin keep its bags and bank itself (`c:Bacon8.Plugin.keeps_bags?/0`)?"
+  def keeps_bags?(game_slug), do: with(mod when mod != nil <- by_game(game_slug), do: mod.keeps_bags?()) == true
+
+  @doc "A character's stats as the games API shows them (`c:Bacon8.Plugin.character_stats/1`)."
+  def character_stats(game_slug, character), do: if(mod = by_game(game_slug), do: mod.character_stats(character), else: character.stats)
+
+  @doc "The stats a game sent, without what it may not write (`c:Bacon8.Plugin.clean_character_stats/1`)."
+  def clean_character_stats(game_slug, %{} = stats), do: if(mod = by_game(game_slug), do: mod.clean_character_stats(stats), else: stats)
+  def clean_character_stats(_game_slug, stats), do: stats
 
   @doc "Games of active plugins, for the games list."
   def active_games, do: active() |> Enum.map(&game_info/1) |> Enum.reject(&is_nil/1)

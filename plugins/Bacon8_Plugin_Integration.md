@@ -277,7 +277,9 @@ Responses wrap the record: `{ "success": true, "character": { "id", "name", "sta
 **Trust.** A player token may `PUT` its own character's `stats` and `settings`. Anything a client can write, a
 cheater can write. For values that matter (currency, rank, anything competitive), write them from a
 server using the server key, and treat client-written data as untrusted. Otherwise keep authoritative data in
-your own plugin tables.
+your own plugin tables: `character_stats/1` shows them in the character's `stats`, `clean_character_stats/1` drops what a client
+sends for them, and `keeps_bags?/0` closes the hub's own bank writes and Gem set purchases to player tokens (section 7).
+Tears of Babylon's inventory (`TearsOfBabylon.Inventory`) is the example.
 
 ### 6.3 Server registry (for dedicated servers) and status
 
@@ -369,6 +371,9 @@ All callbacks are optional except the four set by `use Bacon8.Plugin` (`slug`, `
 | `nav_links/1`, `profile_tabs/1`, `desktop_apps/1` | link lists | Site navigation, the profile page, the start menu (all take the user, nil when signed out) |
 | `entitlement_kinds/0` | `["frog_quest_item"]` | The kinds of items/passes your game grants or checks (section 8) |
 | `game_stats/0` | `%{online, zones: [%{name, online, players}], current_players, total_players?}` or nil | Live numbers for the front page; keep it cheap, it is called every few seconds |
+| `keeps_bags?/0` | boolean | True if your plugin keeps the characters' bags: the hub then refuses `PUT /bank` and jeweller purchases with a player's token, and you make those changes yourself (`Bacon8.GameBank.lock/2`, `write/2`) |
+| `character_stats/1` | map | A character's `stats` as the API shows them; put in what your own tables hold |
+| `clean_character_stats/1` | map | `stats` as a client sent them, less what they may not write |
 | `retains_user_data?/1` | boolean | True if you keep records that must outlive an account (orders, a ledger): the hub then anonymises instead of deleting |
 | `storage_refs/0` | blob SHA-256 list | Files you store outside the drive that its garbage collector must keep |
 | `upload_usage/1` | bytes | What a user's uploads to you take, counted against their storage |

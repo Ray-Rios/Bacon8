@@ -1,14 +1,14 @@
 defmodule Bacon8Web.Api.BankController do
   @moduledoc """
-  An account's bank in a game (2026-11-24; `Bacon8.GameBank`), for the games that keep their own bags: Tears of
-  Babylon and RaysSpaceSim. `/api/games/:game_slug/bank`
+  An account's bank in a game (2026-11-24; `Bacon8.GameBank`), for the games that keep their own bags
+  (RaysSpaceSim), and to read Tears of Babylon's. `/api/games/:game_slug/bank`
 
     * `GET` - `{bank: {slots, coins}, revision}`
     * `PUT` - `bank` (`{slots, coins}`) and `revision` (the one read): `{bank, revision}`; a stale revision is
       refused (409) with the bank as it is now.
 
-  Authorized as the player (bearer token) or as a game server (`X-API-Key`, with `user_id`). Bacon World keeps its
-  own bank.
+  Authorized as the player (bearer token) or as a game server (`X-API-Key`, with `user_id`). A game whose
+  plugin keeps its bags (`c:Bacon8.Plugin.keeps_bags?/0`) can't be written here.
   """
 
   use Bacon8Web, :controller
@@ -27,7 +27,7 @@ defmodule Bacon8Web.Api.BankController do
 
   def update(conn, %{"game_slug" => slug} = params) do
     with {:ok, _} <- fetch_game(slug),
-         :ok <- if(slug == "bacon_world", do: {:error, 403, "Bacon World keeps its own bank."}, else: :ok),
+         :ok <- if(Bacon8.Plugins.keeps_bags?(slug), do: {:error, 403, "The hub keeps this game's bank: ask for a change instead."}, else: :ok),
          {:ok, user} <- resolve_user(conn, params) do
       case GameBank.put(slug, user.id, params["bank"], params["revision"]) do
         {:ok, %{data: data, revision: rev}} ->
