@@ -1,21 +1,22 @@
-# Compress Unreal's build files in place: the engine's debugging data (.pdb) and compiler leftovers (.obj, .pch, .o, .gch).
+# Compress Unreal's build files in place: the engine's debugging data (.pdb, .debug) and compiler leftovers (.obj, .pch, .o, .gch).
 # Windows unpacks them by itself when a program reads them; nothing is deleted, dates don't change, so nothing is rebuilt.
 # A file that a build writes again comes back uncompressed: run this again after a rebuild of the engine.
+# Covers the engine and RaysSpaceSim. First run, 2026-12-26: 193 GB of the engine's files took 134 GB less, in ten minutes.
 #
 #   powershell -ExecutionPolicy Bypass -File C:\Bacon8\tools\win\compress_unreal.ps1            compress
 #   powershell -ExecutionPolicy Bypass -File C:\Bacon8\tools\win\compress_unreal.ps1 -Undo      put them back (needs the space)
 #
 # Not while Unreal builds, cooks or packages.
-param([string]$Engine = "C:\UnrealEngine\Engine", [string]$Algorithm = "XPRESS16K", [int]$Jobs = 4, [switch]$Undo)
+param([string[]]$Roots = @("C:\UnrealEngine\Engine", "C:\Bacon8\plugins\rays_space_sim\unreal"), [string]$Algorithm = "XPRESS16K", [int]$Jobs = 4, [switch]$Undo)
 
 $busy = Get-Process | Where-Object { $_.ProcessName -match '^(UnrealEditor|UnrealEditor-Cmd|UnrealBuildTool|ShaderCompileWorker|cl|link|lld-link|clang|clang\+\+)$' }
 if ($busy) { Write-Host "Unreal or a compiler is running ($(($busy | Select-Object -Expand ProcessName -Unique) -join ', ')): run this when it is done."; exit 1 }
 
 $before = (Get-PSDrive C).Free
-$folders = @("$Engine\Binaries\Win64", "$Engine\Plugins", "$Engine\Intermediate\Build")
+$folders = foreach ($r in $Roots) { "$r\Binaries", "$r\Plugins", "$r\Intermediate\Build" }
 $files = foreach ($f in $folders) {
   Get-ChildItem $f -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Extension -in '.pdb', '.obj', '.pch', '.o', '.gch' -and $_.Length -gt 64KB }
+    Where-Object { $_.Extension -in '.pdb', '.obj', '.pch', '.o', '.gch', '.debug' -and $_.Length -gt 64KB }
 }
 $total = ($files | Measure-Object Length -Sum).Sum
 Write-Host ("{0} files, {1:n1} GB" -f $files.Count, ($total / 1GB))

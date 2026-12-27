@@ -6,6 +6,8 @@ defmodule Bacon8.Desktop.WindowLayout do
   @foreign_key_type :binary_id
   schema "window_layouts" do
     field :app, :string
+    # (unique per person beside the app's own index: the app's name)
+    field :layout_name, :string, default: ""
     field :x, :integer
     field :y, :integer
     field :width, :integer
@@ -25,6 +27,9 @@ defmodule Bacon8.Desktop.WindowLayout do
   def changeset(layout, attrs) do
     layout
     |> cast(attrs, [:app, :x, :y, :width, :height, :z_index, :minimized, :maximized, :current_path, :view_mode, :breadcrumbs])
+    |> put_change(:layout_name, layout.app || attrs[:app] || "")
+    |> validate_length(:current_path, max: 255)
+    |> validate_length(:view_mode, max: 255)
     |> validate_required([:app, :x, :y, :width, :height])
     |> validate_inclusion(:x, 0..10000)
     |> validate_inclusion(:y, 0..10000)

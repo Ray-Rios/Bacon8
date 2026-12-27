@@ -45,7 +45,7 @@ It writes every game's copy (`art/pipeline/README.md`).
 
 - **(owner)** compiles, and releases with `./deploy-game.sh` in the plugin. Players download only what changed (RAYSSPACESIM.md §2).
 - After changing the launcher: `python scripts\launcher_check\launcher_check.py` in the plugin.
-- New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed and no build running** (RAYSSPACESIM.md §7.1: the last step needs over 42 GB of memory). An editor import is one
+- New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed and no build running** (RAYSSPACESIM.md §7.1: it loads thousands of assets; the last step now runs one body at a time). An editor import is one
   body a session, and hair stalls 12-25 minutes while shaders compile: leave it alone.
 - Never start an import from a Slate tick callback, nor hold a UWorld in Python across a level load.
 
@@ -97,23 +97,44 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 
 | What grows | How to get it back |
 |---|---|
-| A new body with its clothes and hair: about 65 GB in all, since it is kept in the shared art, the art build and every game, with "before" copies beside it | Before adding one, make room; afterwards move the "before" copies to F: and empty its scratch in `art\work` |
+| A new body with its clothes and hair: 9 to 19 GB in all (measured 2026-12-27; 72 GB for the six), since it is kept in the shared art, the art build and every game. A round that also changes the other bodies leaves "before" copies beside it: 65 GB in the week that brought three bodies | Before adding one, make room; afterwards move the "before" copies to F: and empty its scratch in `art\work` |
 | Docker's disk file (`docker_data.vhdx`): every build writes gigabytes into it | The deploy scripts run `scripts/docker-tidy.sh` before and after a build: it removes what nothing uses and tells the file which of its space is free, so the next build reuses it. Run it by hand after other Docker work |
 | The same file never gets smaller by itself | After removing something big: **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
 | `plugins\city_builder\build` after a build by hand | Delete it; `deploy-game.sh` clears its own, as Tears of Babylon's does |
-| `art\snapshots`: copies of masters before a change | Move to `F:\Bacon8_archive\snapshots` once the change has been seen in every game |
+| `art\snapshots`: copies of masters before a change | Move to `F:\Bacon8_archive\snapshots` once the change has been seen in every game: compare the copy with the original, then delete the original. Those up to 2026-12-26 are there, except `2026-12-25_mens_hair`, which `men_install.py undo` reads. A project note that names a folder in `art\snapshots` you don't find: look there |
 | Unreal's `Intermediate` folders: the engine's about 60 GB, the game's about 30 GB | Regenerable, but the next build is hours. Keep the game's `Intermediate\Build\Linux` |
+| The engine's debugging data (`.pdb`, 136 GB) and compiler leftovers | `tools\win\compress_unreal.ps1` keeps them at a third of their size, in place (143 GB saved on 2026-12-26). A rebuild writes them full size again: run it after one. Its `-Undo` needs about 140 GB free |
 | WSL crash dumps, `%TEMP%\wsl-crashes` | Delete |
 | Visual Studio's updater: a 170 MB folder in `%TEMP%` every three hours, and its waiting updates (4 GB) | Delete the folders with eight-letter names; stop it with Visual Studio's "Automatically download updates" off (Options, Environment, Product Updates) |
-| `_to_delete`: files taken out of the way by a session, in dated folders | **(owner)** `tools\win\cleanup.cmd`; look through it first, the deletion is permanent. Some of it is the only undo of a change (the journals say which) |
+| `_to_delete`: files taken out of the way by a session, in dated folders | **(owner)** `tools\win\cleanup.cmd`; look through it first, the deletion is permanent. Some of it is the only undo of a change (the journals say which): move that to `F:\Bacon8_archive\_to_delete`, where the folders of 2026-12-24 to 26 are |
 
 **Never** `docker system prune --volumes` or `docker volume prune` (the volumes are the live databases and uploads), and never move
-Docker's disk to a hard drive. RaysSpaceSim's build output is already on `F:\UnrealBuild`.
+Docker's disk to a hard drive. RaysSpaceSim's build output is already on `F:\UnrealBuild` and stays there
+(the owner, 2026-12-27). Otherwise the other drives hold only backups and what we can do without: anything a game or the site needs is on C:.
 
 ## 8. Backups
 
-Nightly at 03:10, `scripts\backup.ps1` copies everything git does not hold to `E:\Backups`. Every hub deploy first dumps both
-databases to `backups/`; those are production data.
+Every night at 03:10 `scripts\backup.ps1` dumps both databases to `backups/` (production data; every hub deploy does so too), copies what people
+uploaded to the live site there as one `.tar` (since 2026-12-27; the newest 3 stay, and a night without a change makes none), then makes
+`D:\Backups\Bacon8` and `E:\Backups\Bacon8` the same as `C:\Bacon8`: all of it, caches and built files included.
+
+**What is deleted or overwritten on C: is gone from both copies after the next night.** A version worth keeping goes to `art\snapshots`, and later to
+`F:\Bacon8_archive`, which is in no backup itself. `E:\Backups\archive` is outside the sync: nothing in it is ever deleted by it.
+
+| | |
+|---|---|
+| Did it work? | `LAST_RUN.txt` in `Bacon8_backup_logs` on each drive; the logs beside it list every deleted file. A problem also shows a message on the PC's screen |
+| It stopped | It changes nothing on a drive when a main folder of C:\Bacon8 is missing or nearly empty, when over 15% of the copy or 25% of a main folder would go (caches, build output, scratch and moved files don't count), when over half the files changed, or when the drive is wrong or full. Read the log. If it is right, after a big clean-up for instance: `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -AllowDeletes` |
+| What would it do? | The same with `-DryRun`: about 20 seconds, changes nothing |
+| A release or an import over 03:10 | Put a later time in `tmp\backup_hold_until.txt` (`2026-12-27 06:10`): the run waits for it. A run by hand with `-Now` doesn't wait |
+| A new drive | `-To G:\Backups -Setup`, then add it to `$To` in the script. It writes only to drives marked this way |
+| Put a file back | Copy it from either drive |
+| Put everything back | `robocopy D:\Backups\Bacon8 C:\Bacon8 /E`, then the commands in `D:\Backups\Bacon8_links.txt` as administrator |
+| Put the uploads back | **(owner)** They go into the running site, over files of the same name: `cmd /c "kubectl exec -i -n bacon8 <web pod> -c bacon8 -- tar xf - -C /app/uploads < backups\uploads_<newest>.tar"`. Listing a copy this way was tested, putting one back wasn't |
+| "The site has N files, the last copy has M" | Fewer than half the uploads are left on the site, so no new copy was made and the old ones stay. Find out why first; if it is right, run once with `-AllowDeletes` |
+| Not in it | What links in the folder point to on F: (RaysSpaceSim's build output), and the live volumes in Docker other than the databases and the uploads: Bacon World's generated `World/Zones` (3.8 GB) are only there, and its server can make them again |
+
+A file in use is skipped and taken by the next run. Never use `robocopy /MIR` here: it goes through a link inside the copy and deletes what the link points to.
 
 ## 9. The site's mail addresses
 

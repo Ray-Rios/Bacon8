@@ -32,18 +32,19 @@ that seems obvious; many were tried.
 - Deploys, game releases, the live model sync and anything on the live databases: only on the owner's word for that step. `docs/UPDATING.md` has the order.
 - The owner compiles Unreal and drives its editor, unless they ask you to. Headless imports only with the editor closed.
 - Ask before deleting what can't be made again: masters, sources, the only undo copy, licences, git history. Ignored by git doesn't mean disposable:
-  Unreal's imported content and all the art are in no repository.
+  Unreal's imported content and all the art are in no repository. The backups on D: and E: are true syncs: what goes from C: goes from them the next night.
 - Never read `backups/` (production data). Never `docker system prune --volumes` or `docker volume prune`: the volumes are the live site.
 
 **The work**
 
 - "Change one, change all": bodies, looks, clothes, cloth, items and PvP follow the same rules in every game (`BACON8.md` §2).
-- Art is changed once, in `art/models` or `art/pipeline`, never in a game's copy. Copy a master into `art/snapshots/<date>_<topic>` before changing it.
+- Art is changed once, in `art/models` or `art/pipeline`, never in a game's copy. Copy a master into `art/snapshots/<date>_<topic>` before changing it
+  (older ones are in `F:\Bacon8_archive\snapshots`).
 - Assets are ours, CC0, or licensed for commercial use and credited. Never a ripped model, also when something should look like a known character:
   sculpt our own. Never open or copy the shapes of a bought morph without an interactive licence.
 - Meshes made from Daz figures are never served as plain files.
 - Characters are always dressed in anything rendered or opened as a picture; judge skin by numbers, not by opening body textures.
-- One heavy job at a time on the PC: an Unreal import can take over 40 GB of memory, and a build beside it starves both.
+- One heavy job at a time on the PC: an Unreal import, cook or engine build can take most of its memory, and a second one beside it starves both.
 - Say what was measured or seen, and what wasn't. "Compiles" and "tests pass" are not "seen in the game".
 
 **The docs**

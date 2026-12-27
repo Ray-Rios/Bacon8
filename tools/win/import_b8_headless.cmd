@@ -7,4 +7,7 @@ set U=C:\Bacon8\plugins\rays_space_sim\unreal
 tasklist /FI "IMAGENAME eq UnrealEditor.exe" | find /I "UnrealEditor.exe" > nul
 if not errorlevel 1 (echo Close the Unreal editor first. & exit /b 1)
 "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%U%\RaysSpaceSim.uproject" -run=pythonscript -script="%U%\Scripts\import_b8_headless.py" -nullrhi -unattended -nosplash -stdout > C:\Bacon8\tmp\import_b8_headless.log 2>&1
-echo EXIT %errorlevel% >> C:\Bacon8\tmp\import_b8_headless.log
+set RC=%errorlevel%
+rem CPU access for the packaged game, a process a body (b8_cpu_access.log): in this one process it took over 42 GB
+if "%RC%"=="0" (call "%~dp0b8_cpu_access.cmd" & if errorlevel 1 set RC=2)
+echo EXIT %RC% >> C:\Bacon8\tmp\import_b8_headless.log

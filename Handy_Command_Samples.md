@@ -164,7 +164,8 @@ scripts/sync-uploads-to-k8s.sh --replace-production-uploads   # the opposite: re
 ### Backups
 
 ```bash
-powershell -ExecutionPolicy Bypass -File scripts/backup.ps1 -Destination E:\Backups   # everything git does not hold
+powershell -ExecutionPolicy Bypass -File scripts/backup.ps1            # makes the copies on D: and E: the same as C:\Bacon8 (docs/UPDATING.md, section 8)
+powershell -ExecutionPolicy Bypass -File scripts/backup.ps1 -DryRun    # what that would copy and delete
 scripts/postgres-ops.sh backup | list | clean        # dumps in ./backups (clean keeps the newest 10)
 ```
 

@@ -34,13 +34,14 @@ No secrets here (the test database's `POSTGRES_PASSWORD=postgres` is a throwaway
 | `import_b8_headless.cmd` | RaysSpaceSim: garments, covers and materials, **the editor closed** | `import_b8_headless.log` |
 | `import_body_headless.cmd <Body>`, `import_hair_headless.cmd <Body> ["<styles>"]` | RaysSpaceSim: a body (before its garments), or hair styles, **the editor closed** | the same name, `.log` |
 | `merge_skeletons_headless.cmd` | RaysSpaceSim: saves each body's skeleton with every bone its garments and hair need; after any body or hair import, the editor closed | `merge_skeletons.log` |
-| `b8_cpu_access.cmd` | RaysSpaceSim: CPU access on every body and garment, the editor closed; all bodies in one process, over 40 GB of memory (RAYSSPACESIM.md 7.1) | `b8_cpu_access.log` |
+| `b8_cpu_access.cmd [<Body> ...]` | RaysSpaceSim: CPU access on every body and garment (or the bodies named), the editor closed; one process a body, about 3 GB of memory; ends `EXIT 0`, or names the body that didn't finish | `b8_cpu_access.log` |
 | `b8_preview.cmd <scene> <body> <garments>` | RaysSpaceSim: a dressed figure on a floor, pictures, quit (its header has the arguments) | see its header |
 | `make_{lake_assets,night_sky}_headless.cmd`, `ism_usage_headless.cmd`, `no_nanite_humans_headless.cmd`, `unmask_covered_headless.cmd` | RaysSpaceSim: makes or repairs those assets, the editor closed (each header says when) | a log of the same name |
 | `import_{body,hats,icons,kit,mobs,audio,grown_trees}_headless.cmd` | RaysSpaceSim: those assets, the editor closed | a log of the same name |
 | `b8_fix_materials.cmd`, `covered_masters_headless.cmd`, `hair_masters_headless.cmd`, `*_empty_slots_headless.cmd`, `diag_*_headless.cmd` | RaysSpaceSim: one-off repairs and checks of imported assets | a log of the same name |
 | `art_build.cmd` | `art\pipeline\build.cmd` with a log. If it can't find `build.cmd` (from Claude's shell it doesn't), call that by its full path | `art_build.log` |
 | `compact_docker_disk.ps1` | as administrator: gives Docker's freed space back to Windows; the hub is down for a few minutes | console |
+| `compress_unreal.ps1` (`-Undo`) | compresses the debugging data and compiler leftovers of the engine and RaysSpaceSim in place; nothing is deleted and nothing rebuilds. Again after an engine rebuild, not while Unreal runs | console |
 | `unreal_names.cmd` | renames Unreal morph names in the Unreal copies | `unreal_names.log` |
 | `cleanup.cmd` | empties `_to_delete`, RaysSpaceSim staged builds, prunes ALL unused Docker images (not while `deploy-game.sh` runs: its new server image is unused until rolled out); keeps `Intermediate\Build\Linux`, the server's compiled engine | `cleanup.log` |
 | `cleanup_space.cmd`, `disk_scan.cmd` (+ `.py`) | disk space cleanup / report (the report also covers the engine, Docker's and Claude's virtual disks, Zen) | `cleanup_space.log`; `tmp\disk.txt` and a dated copy `tmp\disk_<date>_<time>.txt` to compare runs |
@@ -55,4 +56,5 @@ These point at `tools\win\`: `B8_ccjs`, `B8_checks`, `B8_cleanup`, `B8_cleanup_s
 (each runs the launcher of the same name; `B8_ccjs` = `cc_js.cmd`, `B8_hairshots` = `hair_shots.cmd`).
 `B8_checks` and `B8_hairshots` are the ones in use. Run one with `schtasks /run /tn B8_hubtests`.
 To re-point: `schtasks /change /tn "\B8_x" /tr "conhost.exe --headless cmd.exe /c C:\Bacon8\tools\win\x.cmd"`.
-Other tasks: "Bacon8 backup" (03:10, `scripts\backup.ps1 -Destination E:\Backups`).
+Other tasks: "Bacon8 backup" (03:10, `scripts\backup.ps1`, a true sync to D: and E:; `docs/UPDATING.md` section 8). It was made as administrator, so only one can change it.
+Its `-Destination E:\Backups` does nothing any more.

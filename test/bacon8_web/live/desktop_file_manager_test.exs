@@ -60,6 +60,32 @@ defmodule Bacon8Web.DesktopFileManagerTest do
     assert windows(view) == []
   end
 
+  test "it opens again as it was left: place, size, folder and view", %{view: view, user: user} do
+    id = open(view)
+    event(view, "fm_create_folder", %{"window_id" => id, "name" => "Photos"})
+    event(view, "fm_navigate_to", %{"window_id" => id, "path" => "/my-files/Photos"})
+    event(view, "fm_set_view", %{"window_id" => id, "view" => "grid"})
+    event(view, "update_window_layout", %{"window_id" => id, "x" => 12, "y" => 34.4, "width" => 640, "height" => 480})
+    event(view, "close_window", %{"window_id" => id})
+
+    {:ok, later, _} = live(signed_in(user), "/blog")
+    assert windows(later) == []
+    open(later)
+    assert %{x: 12, y: 34, width: 640, height: 480, current_path: "/my-files/Photos", view_mode: "grid"} = window(later)
+
+    # somebody else's is their own
+    {:ok, other, _} = live(signed_in(person("member")), "/blog")
+    open(other)
+    assert %{x: 100, current_path: "/my-files", view_mode: "details"} = window(other)
+
+    # a folder that is gone, and a place no window can have
+    Bacon8.Desktop.save_window_layout(user.id, "file_manager", %{current_path: "/my-files/Gone"})
+    event(later, "update_window_layout", %{"window_id" => window(later).id, "x" => -999_999})
+    {:ok, again, _} = live(signed_in(user), "/blog")
+    open(again)
+    assert %{x: 12, current_path: "/my-files"} = window(again)
+  end
+
   test "folders: made, gone into, up, back and forward", %{view: view, user: user} do
     id = open(view)
     event(view, "fm_create_folder", %{"window_id" => id, "name" => "Photos"})

@@ -201,7 +201,8 @@ defmodule Bacon8Web.DesktopLive do
   # The desktop's own apps (the start menu's others are links): the file manager.
   def handle_event("open_app", %{"app" => "file_manager"}, socket) do
     z = socket.assigns.next_z_index
-    window = FileManager.window(Ecto.UUID.generate(), socket.assigns.current_user, z)
+    user = socket.assigns.current_user
+    window = FileManager.window(Ecto.UUID.generate(), user, z, user && Bacon8.Desktop.get_window_layout(user.id, "file_manager"))
 
     {:noreply,
      socket
@@ -222,19 +223,40 @@ defmodule Bacon8Web.DesktopLive do
   end
 
   def handle_event("minimize_window", params, socket), do: {:noreply, change_window(socket, params, &%{&1 | minimized: !&1.minimized})}
-  def handle_event("toggle_maximize", params, socket), do: {:noreply, change_window(socket, params, &%{&1 | maximized: !&1.maximized})}
+  def handle_event("toggle_maximize", params, socket), do: {:noreply, socket |> change_window(params, &%{&1 | maximized: !&1.maximized}) |> keep_layout(socket)}
 
   # Dragged, sized, or both (assets/js/desktop.ts).
   def handle_event(event, params, socket) when event in ["update_window_position", "update_window_size", "update_window_layout"] do
     {:noreply,
-     change_window(socket, params, fn w ->
+     socket
+     |> change_window(params, fn w ->
        for {key, name} <- [x: "x", y: "y", width: "width", height: "height"], is_number(params[name]), reduce: w do
-         w -> Map.put(w, key, params[name])
+         w -> Map.put(w, key, round(params[name]))
        end
-     end)}
+     end)
+     |> keep_layout(socket)}
   end
 
-  def handle_event("fm_" <> _ = event, params, socket), do: FileManager.handle_event(event, params, socket)
+  def handle_event("fm_" <> _ = event, params, socket) do
+    {:noreply, after_event} = FileManager.handle_event(event, params, socket)
+    {:noreply, keep_layout(after_event, socket)}
+  end
+
+  # The file manager opens again where it was last left: its place and size, its folder and its view, kept per person
+  # (Bacon8.Desktop) whenever one of them changes. A place that can't be kept is no reason to stop somebody.
+  @kept [:x, :y, :width, :height, :maximized, :current_path, :view_mode]
+
+  defp keep_layout(%{assigns: %{current_user: %{id: user_id}}} = socket, before) do
+    old = Map.new(before.assigns.windows, &{&1.id, &1})
+
+    for %{app: "file_manager", id: id} = w <- socket.assigns.windows,
+        Map.take(w, @kept) != Map.take(old[id] || %{}, @kept),
+        do: Bacon8.Desktop.save_window_layout(user_id, "file_manager", Map.take(w, @kept))
+
+    socket
+  end
+
+  defp keep_layout(socket, _before), do: socket
 
   defp window_id(params), do: params["window_id"] || params["id"]
 

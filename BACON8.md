@@ -80,7 +80,7 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 | The plugin slug (folder name) and the game slug are separate: RaysSpaceSim stays `rays-space-sim` on the wire. Plugins declare `previous_slugs/0`, and old links answer 301. | Existing clients keep working. |
 | `BACON8_ACTIVE_PLUGINS` sets which plugins are active until an admin toggles them. | A private plugin is on from the first boot without the hub naming it. |
 | Plugin data hooks ask every installed plugin and fail safe (a crash means keep the user's data). | Switching a plugin off must not delete what it owns. |
-| No Git LFS anywhere. Unreal's binary assets and the art masters are in no repository; the nightly backup is their other copy. | Owner's choice: rely on backups. |
+| No Git LFS anywhere. Unreal's binary assets and the art masters are in no repository; the nightly sync to D: and E: is their other copy, and it deletes what C: deleted (`docs/UPDATING.md` section 8). | Owner's choice: rely on backups. |
 | Nothing is built on the development PC by hand (no `npm`, no watchers); images are built in Docker. There is no CI: tests run in throwaway containers before a commit, and production images come only from `deploy-prod.sh`. | CI had never passed, and couldn't see the private plugins. |
 | One baseline migration per database, new migrations after it; web pods wait for migrations. | A fresh install builds the real schema; new code never serves the old one. |
 
@@ -221,7 +221,7 @@ art/                       its own repository for the pipeline; everything else 
 k3s/                       kustomize base + overlays (dev, prod)
 config/runtime.exs         all deploy-time configuration, from env vars
 tools/win/                 the development PC's scripts (its README lists them)
-backups/                   nightly database dumps: production data, never read by an assistant
+backups/                   nightly database dumps and the site's uploads: production data, never read by an assistant
 docs/                      one file per subsystem; docs/journal/ has the history
 ```
 

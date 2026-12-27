@@ -8,6 +8,7 @@ console.log('🖥️ Desktop hooks loading...');
 type HookContext = { el: HTMLElement } & Record<string, any>;
 
 import { b8Prompt } from './b8_dialog';
+import { keptOnScreen } from './desktop_place';
 
 const DesktopWindow: any = {
   mounted(this: HookContext) {
@@ -20,6 +21,15 @@ const DesktopWindow: any = {
     this.windowId = this.el.getAttribute('phx-value-window_id') || (this.el.id?.replace('window-',''));
     // Get the target selector for LiveComponent events
     this.desktopTarget = this.el.getAttribute('data-desktop-target') || '#bacon8-desktop';
+
+    // Where it was left may be off this screen (kept from a larger one): brought back on, and the server told
+    const area = (document.querySelector('.desktop-container') as HTMLElement | null)?.getBoundingClientRect();
+    const place = this.el.classList.contains('is-maximized') ? null : keptOnScreen(
+      { x: parseInt(this.el.style.left, 10) || 0, y: parseInt(this.el.style.top, 10) || 0, width: parseInt(this.el.style.width, 10) || 0, height: parseInt(this.el.style.height, 10) || 0 },
+      area?.width || window.innerWidth, area?.height || window.innerHeight);
+    if (place) {
+      (this as any).pushEventTo?.(this.desktopTarget, 'update_window_layout', { window_id: this.windowId, ...place })?.catch?.(() => {});
+    }
 
     const header = this.el.querySelector('.window-header') as HTMLElement | null;
     if (!header) return;

@@ -14,9 +14,12 @@ defmodule Bacon8Web.DesktopLive.FileManager do
 
   @remembered 50
 
-  @doc "A new window, at the person's own files, or the shared ones for a visitor."
-  def window(id, user, z_index) do
-    path = if user, do: "/my-files", else: "/public"
+  @doc """
+  A new window, at the person's own files, or the shared ones for a visitor. `kept`: how they left the last one
+  (`Bacon8.Desktop.WindowLayout`), or nil.
+  """
+  def window(id, user, z_index, kept \\ nil) do
+    path = kept_path(kept, user) || if(user, do: "/my-files", else: "/public")
     {used, quota} = Files.storage(user)
 
     show(
@@ -24,19 +27,19 @@ defmodule Bacon8Web.DesktopLive.FileManager do
         id: id,
         title: "File Explorer",
         app: "file_manager",
-        x: 100,
-        y: 80,
-        width: 900,
-        height: 600,
+        x: (kept && kept.x) || 100,
+        y: (kept && kept.y) || 80,
+        width: (kept && kept.width) || 900,
+        height: (kept && kept.height) || 600,
         minimized: false,
-        maximized: false,
+        maximized: (kept && kept.maximized) || false,
         z_index: z_index,
         current_path: path,
         current_items: [],
         breadcrumbs: Files.breadcrumbs(path),
         history: [path],
         forward_history: [],
-        view_mode: "details",
+        view_mode: (kept && kept.view_mode) || "details",
         sort_by: "name",
         sort_order: "asc",
         filter_type: "all",
@@ -203,6 +206,13 @@ defmodule Bacon8Web.DesktopLive.FileManager do
   end
 
   # ------------------------------------------------------------------ helpers
+
+  # Their folder from last time, if it is still there. (Only their own files: what is shared may not be theirs to see any more.)
+  defp kept_path(%{current_path: path}, user) when is_binary(path) and not is_nil(user) do
+    if Files.my_files?(path) and match?({:ok, _}, Files.drive_folder(user, path)), do: path
+  end
+
+  defp kept_path(_, _), do: nil
 
   defp change(socket, id, fun) do
     windows = Enum.map(socket.assigns.windows, fn w -> if w.id == id and w.app == "file_manager", do: fun.(w), else: w end)
