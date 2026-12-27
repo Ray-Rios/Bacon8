@@ -39,13 +39,13 @@ It writes every game's copy (`art/pipeline/README.md`).
 
 - `tools\win\tob_check.cmd` imports and runs the tests; `tmp\tob_check.log` ends with `DONE 0`.
 - **(owner)** `./deploy-game.sh` in the plugin: zone server, client, launcher, publish. It uploads only the pieces of
-  the game that changed (TEARS_OF_BABYLON.md §3) and deletes its `build/` once that is live. It needs about 12 GB free on C:.
+  the game that changed (TEARS_OF_BABYLON.md §3) and deletes its `build/` once that is live. It needs about 25 GB free on C: (the export and its pieces take 19, and new pieces go into Docker's disk too).
 
 ## 4. RaysSpaceSim (Unreal 5.8)
 
 - **(owner)** compiles, and releases with `./deploy-game.sh` in the plugin. Players download only what changed (RAYSSPACESIM.md §2).
 - After changing the launcher: `python scripts\launcher_check\launcher_check.py` in the plugin.
-- New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed** (RAYSSPACESIM.md §7.1). An editor import is one
+- New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed and no build running** (RAYSSPACESIM.md §7.1: the last step needs over 42 GB of memory). An editor import is one
   body a session, and hair stalls 12-25 minutes while shaders compile: leave it alone.
 - Never start an import from a Slate tick callback, nor hold a UWorld in Python across a level load.
 
@@ -97,6 +97,7 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 
 | What grows | How to get it back |
 |---|---|
+| A new body with its clothes and hair: about 65 GB in all, since it is kept in the shared art, the art build and every game, with "before" copies beside it | Before adding one, make room; afterwards move the "before" copies to F: and empty its scratch in `art\work` |
 | Docker's disk file (`docker_data.vhdx`): every build writes gigabytes into it | The deploy scripts run `scripts/docker-tidy.sh` before and after a build: it removes what nothing uses and tells the file which of its space is free, so the next build reuses it. Run it by hand after other Docker work |
 | The same file never gets smaller by itself | After removing something big: **(owner)** `compact_docker_disk.ps1` as administrator. The hub is down for a few minutes |
 | `plugins\city_builder\build` after a build by hand | Delete it; `deploy-game.sh` clears its own, as Tears of Babylon's does |
@@ -104,7 +105,7 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 | Unreal's `Intermediate` folders: the engine's about 60 GB, the game's about 30 GB | Regenerable, but the next build is hours. Keep the game's `Intermediate\Build\Linux` |
 | WSL crash dumps, `%TEMP%\wsl-crashes` | Delete |
 | Visual Studio's updater: a 170 MB folder in `%TEMP%` every three hours, and its waiting updates (4 GB) | Delete the folders with eight-letter names; stop it with Visual Studio's "Automatically download updates" off (Options, Environment, Product Updates) |
-| `_to_delete` | **(owner)** `tools\win\cleanup.cmd`; read its `MANIFEST.txt` first, the deletion is permanent |
+| `_to_delete`: files taken out of the way by a session, in dated folders | **(owner)** `tools\win\cleanup.cmd`; look through it first, the deletion is permanent. Some of it is the only undo of a change (the journals say which) |
 
 **Never** `docker system prune --volumes` or `docker volume prune` (the volumes are the live databases and uploads), and never move
 Docker's disk to a hard drive. RaysSpaceSim's build output is already on `F:\UnrealBuild`.

@@ -73,39 +73,11 @@ defmodule Bacon8Web.Components.Taskbar do
               </div>
             </div>
             
-            <!-- Applications Grid -->
-            <div class="p-4">
-              <div class="grid grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  phx-click="open_app"
-                  phx-value-app="file_manager"
-                  phx-target={@target}
-                  class="flex flex-col items-center p-3 rounded-lg hover:bg-gray-700 transition-colors group"
-                >
-                  <div class="text-2xl mb-1 group-hover:scale-110 transition-transform">📁</div>
-                  <div class="text-white text-xs text-center">File Manager</div>
-                </button>
-
-                <%!-- Apps from active plugins (c:Bacon8.Plugin.desktop_apps/1), e.g. Suggestions & Bugs, which guests don't get --%>
-                <.link
-                  :for={app <- Bacon8.Plugins.desktop_apps(@current_user)}
-                  navigate={app.path}
-                  id={"start-app-" <> String.replace(app.path, ~r/[^a-z0-9]+/, "-")}
-                  class="flex flex-col items-center p-3 rounded-lg hover:bg-gray-700 transition-colors group"
-                >
-                  <div class="text-2xl mb-1 group-hover:scale-110 transition-transform"><Bacon8Web.Components.Gem.icon icon={app.icon} /></div>
-                  <div class="text-white text-xs text-center"><%= app.label %></div>
-                </.link>
-              </div>
-            </div>
-            
-            <!-- Quick Access Links -->
-            <div class="border-t border-gray-600 p-3">
+            <div class="p-3">
               <.start_new :if={Bacon8.Permissions.can?(@current_user, :content)} target={@target} />
-              <.start_links current_user={@current_user} />
+              <.start_apps current_user={@current_user} target={@target} />
             </div>
-            
+
             <!-- Power Options -->
             <div class="border-t border-gray-600 p-3">
               <div class="flex justify-between">
@@ -120,10 +92,6 @@ defmodule Bacon8Web.Components.Taskbar do
                     <span class="text-sm">Login</span>
                   </.link>
                 <% end %>
-                <button type="button" class="flex items-center space-x-2 px-3 py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors">
-                  <span>🔄</span>
-                  <span class="text-sm">Restart</span>
-                </button>
               </div>
             </div>
           </div>
@@ -293,7 +261,7 @@ defmodule Bacon8Web.Components.Taskbar do
                       </div>
                       
                       <!-- Quick Links -->
-                      <div class="mt-3 pt-3 border-t border-gray-700 flex gap-2">
+                      <div :if={Bacon8.Permissions.admin?(@current_user)} class="mt-3 pt-3 border-t border-gray-700 flex gap-2">
                         <a href="/admin/projects" class="text-xs text-blue-400 hover:text-blue-300">Projects</a>
                         <span class="text-gray-600">•</span>
                         <a href="/admin/scheduler" class="text-xs text-blue-400 hover:text-blue-300">Scheduler</a>
@@ -310,31 +278,43 @@ defmodule Bacon8Web.Components.Taskbar do
     """
   end
 
-  # Helper functions
-  @doc """
-  The start menu's pages, the same for everyone with a taskbar (signed in or not): Home, Games,
-  the plugins' pages (BACON8.md §9: Store, Chat...), Blog, and Profile and Admin for those who
-  have them. On a phone the start menu is the way round the site (2026-10-28).
-  """
   attr :current_user, :any, default: nil
+  attr :target, :any, default: nil
 
-  def start_links(assigns) do
+  @doc "The start menu's entries (`Bacon8.Desktop.Apps`): tiles, by section."
+  def start_apps(assigns) do
+    assigns = assign(assigns, :sections, Bacon8.Desktop.Apps.sections(assigns.current_user))
+
     ~H"""
-    <div class="space-y-1">
-      <.start_link to={~p"/"} icon="🏠" label="Home" />
-      <.start_link to={~p"/games"} icon="🎮" label="Games" />
-      <%!-- Links from active plugins (BACON8.md §9), e.g. the store --%>
-      <.link :for={item <- Bacon8.Plugins.nav_links(@current_user)} navigate={item.path} class="flex items-center space-x-2 px-3 py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors">
-        <span><Bacon8Web.Components.Gem.icon icon={item.icon} /></span>
-        <span class="text-sm"><%= item.label %></span>
-        <span :if={Map.get(item, :badge)} class="ml-auto rounded-full bg-red-500 px-1.5 text-xs font-bold text-white"><%= item.badge %></span>
-      </.link>
-      <.start_link to={~p"/blog"} icon="🚬" label="Blog" />
-      <.start_link :if={@current_user} to={~p"/profile"} icon="👤" label="Profile" />
-      <.start_link :if={Bacon8.Permissions.staff?(@current_user)} to={Bacon8.Permissions.home_path(@current_user)} icon="⚙️" label="Admin" />
-    </div>
+    <section :for={{title, apps} <- @sections} class="mb-2 last:mb-0">
+      <h3 class="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-400">{title}</h3>
+      <div class="grid grid-cols-4 gap-1">
+        <%= for app <- apps do %>
+          <.link :if={app[:path]} navigate={app.path} id={start_app_id(app.path)} class={start_tile()}><.start_tile_face app={app} /></.link>
+          <button :if={app[:event]} type="button" phx-click={app.event} phx-value-app={app[:app]} phx-target={@target} class={start_tile()}><.start_tile_face app={app} /></button>
+        <% end %>
+      </div>
+    </section>
     """
   end
+
+  attr :app, :map, required: true
+
+  defp start_tile_face(assigns) do
+    ~H"""
+    <span class="relative text-2xl leading-8 transition-transform group-hover:scale-110">
+      <Bacon8Web.Components.Gem.icon icon={@app.icon} size={24} />
+      <span :if={@app[:badge]} class="absolute -right-3 -top-1 rounded-full bg-red-500 px-1.5 text-xs font-bold leading-4 text-white">{@app.badge}</span>
+    </span>
+    <span class="w-full break-words text-[11px] leading-tight">{@app.label}</span>
+    """
+  end
+
+  defp start_tile,
+    do: "group flex min-h-[4.5rem] flex-col items-center justify-start gap-1 rounded-lg px-0 py-2 text-center text-gray-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+
+  defp start_app_id("/"), do: "start-app-home"
+  defp start_app_id(path), do: "start-app-" <> String.replace(path, ~r/[^a-z0-9]+/, "-")
 
   @doc """
   New page / New post, for whoever may write them (`Bacon8.Permissions`, area `:content`):
@@ -349,19 +329,6 @@ defmodule Bacon8Web.Components.Taskbar do
         <span>{icon}</span><span>{label}</span>
       </button>
     </div>
-    """
-  end
-
-  attr :to, :string, required: true
-  attr :icon, :string, required: true
-  attr :label, :string, required: true
-
-  defp start_link(assigns) do
-    ~H"""
-    <.link navigate={@to} class="flex items-center space-x-2 px-3 py-2 rounded hover:bg-gray-700 text-gray-300 hover:text-white transition-colors">
-      <span><%= @icon %></span>
-      <span class="text-sm"><%= @label %></span>
-    </.link>
     """
   end
 
@@ -385,7 +352,7 @@ defmodule Bacon8Web.Components.Taskbar do
           </button>
           <div id="guest-start-menu" class="hidden absolute bottom-full left-0 mb-2 w-72 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto glass-menu rounded-lg shadow-2xl">
             <div class="p-3">
-              <.start_links current_user={nil} />
+              <.start_apps current_user={nil} />
             </div>
             <div class="border-t border-gray-600 p-3 flex gap-2">
               <.link navigate={~p"/login"} class="flex-1 text-center px-3 py-2 rounded hover:bg-blue-700 text-blue-300 hover:text-white transition-colors text-sm">🔑 Login</.link>

@@ -5,7 +5,8 @@ break things silently when violated. `README.md` is the front door (what Bacon8 
 
 | Looking for | Read |
 |---|---|
-| What is left to do, everywhere | `TODO.md` beside this file, the only list (not committed: it names open security work, and this repository is public) |
+| Where to start, and what holds in every session | [`CLAUDE.md`](CLAUDE.md) |
+| Where things stand, and what is left to do, everywhere | `TODO.md` beside this file, the only list (not committed: it names open security work, and this repository is public) |
 | How to deploy, update and back up the hub and every game; disk space | [`docs/UPDATING.md`](docs/UPDATING.md) |
 | A game | its own file: `plugins/bacon_world/BACON_WORLD.md`, `plugins/tears_of_babylon/TEARS_OF_BABYLON.md`, `plugins/rays_space_sim/unreal/RAYSSPACESIM.md`, `plugins/city_builder/CITY_BUILDER.md` |
 | The art and its build | `art/README.md`, `art/pipeline/README.md` |
@@ -18,7 +19,8 @@ break things silently when violated. `README.md` is the front door (what Bacon8 
 - Open work goes in `TODO.md` and nowhere else, and comes out when it ships.
 - This file is public: no hostnames, addresses, credentials or cluster names. Operator notes are in `docs/UPDATING.md`
   and `tools/win/README.md`.
-- No handoff files. A session ends with these docs true and the claude.ai Project's copies refreshed.
+- No handoff files. A session ends with these docs true, and the claude.ai Project's copies refreshed if it has one. They are the only memory every
+  session shares: a Project's own chat, memory and files are not seen from another account.
 
 ---
 
@@ -120,7 +122,7 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 | Rule | Where |
 |---|---|
 | Assets are ours, CC0, or licensed for commercial use and credited, with the source files never redistributed. DAZ-derived meshes are allowed; the owner buys the interactive licences before a game that ships them launches. | `art/source/*/LICENSES.md` |
-| Characters use the B8 skeleton and three bodies (Male, Female, Female_v2), and one look data model (`appearance.ts`/`.ex`/`.gd`, `FB8Look`). The creators work alike: left-drag turns, right-drag pans, the wheel zooms, no presets. Everyone starts in underwear, which is equipment. | `art/pipeline/README.md` |
+| Characters use the B8 skeleton and six bodies (`Male`, `Male_v2`, `Male_v3`, `Female`, `Female_v2`, `Female_v3`), and one look data model (`appearance.ts`/`.ex`/`.gd`, `FB8Look`). New characters start as v2; a saved look without a model stays v1. The creators work alike: left-drag turns, right-drag pans, the wheel zooms, no presets. Everyone starts in underwear, which is equipment. | `art/pipeline/README.md` |
 | One set of 20 equipment slots, one paper doll, EverQuest coins (10 copper = 1 silver ...). | each game's doc |
 | Merchants, the bank and selling are Bacon World's: the inventory opens beside the window, right-click moves an item either way. | |
 | Cloth (capes, skirts) is one simulation written three times, line for line: `cloth-sim.ts`, `b8_cloth.gd`, `B8Cloth.cpp`. A change to one goes to all. | `art/pipeline/README.md` "Cloth" |
@@ -359,8 +361,8 @@ Each of these has already cost a build, an outage, or a security hole.
     isn't a format a 3D client loads (`.gltf`, `.glb`, `.bin`, `.fbx`, textures...). The
     volume also holds `.blend` scenes and `.zip` downloads, which many asset licences do
     not allow redistributing. Keep the guard directly before that `Plug.Static`. It also refuses
-    what an installed plugin names in `private_models/0` (Bacon World's newer female body, whose
-    licence forbids a plain download); the plugin hands those out itself.
+    what an installed plugin names in `private_models/0` (Bacon World's v2 and v3 bodies, whose
+    licences forbid a plain download); the plugin hands those out itself.
 
 18. **A page must notice a deploy itself.** LiveView reconnects an open tab to new code but keeps
     the old JavaScript, so every root LiveView mounts `Bacon8Web.StaticReload` (through
@@ -429,12 +431,10 @@ above; §10 desktop is now §8, §11 chat §9, and §14 development workflow §1
 `DesktopLive` is a global `live_component` on every signed-in page: a taskbar, a start menu and draggable windows. It is
 not a route. Its one built-in app is the File Explorer, which opens files in preview and text windows of their own.
 
-Plugins add start-menu entries with `desktop_apps/1`: it takes the user (nil when signed out) and returns
-`%{label, path, icon}` maps, each opened by navigating to its path. A plugin leaves out what the user may not open.
-
-**Where it is going** (`TODO.md`, "Hub"): every entry opens a real feature (Files, Chat, Library, Store, Wallet &
-Orders, Friends, Calendar, Notifications, Account & Security, Admin), and apps are registered data rather than `case`
-branches, with window layouts saved.
+The start menu's entries are data, `Bacon8.Desktop.Apps.sections/1`: "Explore" (the site's pages) and, signed in, "Yours" (Files,
+Orders, Library, Notifications, Calendar, Profile, Security, Admin). Each opens a real part of the site, by its address or by one of the
+desktop's own events. Active plugins add theirs with `nav_links/1`, `profile_tabs/1` and `desktop_apps/1`: each takes the user (nil when
+signed out) and returns `%{label, path, icon}` maps, leaving out what that person may not open. An address is listed once.
 
 ---
 

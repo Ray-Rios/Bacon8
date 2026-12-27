@@ -33,9 +33,13 @@ No secrets here (the test database's `POSTGRES_PASSWORD=postgres` is a throwaway
 | `rss_rebuild.bat` | rebuilds after the editor closes, then reopens it (stashes source on failure) | `rss_build.log` |
 | `import_b8_headless.cmd` | RaysSpaceSim: garments, covers and materials, **the editor closed** | `import_b8_headless.log` |
 | `import_body_headless.cmd <Body>`, `import_hair_headless.cmd <Body> ["<styles>"]` | RaysSpaceSim: a body (before its garments), or hair styles, **the editor closed** | the same name, `.log` |
+| `merge_skeletons_headless.cmd` | RaysSpaceSim: saves each body's skeleton with every bone its garments and hair need; after any body or hair import, the editor closed | `merge_skeletons.log` |
+| `b8_cpu_access.cmd` | RaysSpaceSim: CPU access on every body and garment, the editor closed; all bodies in one process, over 40 GB of memory (RAYSSPACESIM.md 7.1) | `b8_cpu_access.log` |
+| `b8_preview.cmd <scene> <body> <garments>` | RaysSpaceSim: a dressed figure on a floor, pictures, quit (its header has the arguments) | see its header |
+| `make_{lake_assets,night_sky}_headless.cmd`, `ism_usage_headless.cmd`, `no_nanite_humans_headless.cmd`, `unmask_covered_headless.cmd` | RaysSpaceSim: makes or repairs those assets, the editor closed (each header says when) | a log of the same name |
 | `import_{body,hats,icons,kit,mobs,audio,grown_trees}_headless.cmd` | RaysSpaceSim: those assets, the editor closed | a log of the same name |
 | `b8_fix_materials.cmd`, `covered_masters_headless.cmd`, `hair_masters_headless.cmd`, `*_empty_slots_headless.cmd`, `diag_*_headless.cmd` | RaysSpaceSim: one-off repairs and checks of imported assets | a log of the same name |
-| `art_build.cmd` | `art\pipeline\build.cmd` with a log | `art_build.log` |
+| `art_build.cmd` | `art\pipeline\build.cmd` with a log. If it can't find `build.cmd` (from Claude's shell it doesn't), call that by its full path | `art_build.log` |
 | `compact_docker_disk.ps1` | as administrator: gives Docker's freed space back to Windows; the hub is down for a few minutes | console |
 | `unreal_names.cmd` | renames Unreal morph names in the Unreal copies | `unreal_names.log` |
 | `cleanup.cmd` | empties `_to_delete`, RaysSpaceSim staged builds, prunes ALL unused Docker images (not while `deploy-game.sh` runs: its new server image is unused until rolled out); keeps `Intermediate\Build\Linux`, the server's compiled engine | `cleanup.log` |

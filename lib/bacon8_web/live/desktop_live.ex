@@ -127,6 +127,7 @@ defmodule Bacon8Web.DesktopLive do
 
     {:noreply,
      assign(socket,
+       show_start_menu: false,
        show_notifications: show_notifications,
        mention_notifications: mention_notifications,
        show_calendar: false

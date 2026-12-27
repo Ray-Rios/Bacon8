@@ -48,7 +48,7 @@ practical: each subsystem says what it is and roughly what removing it costs.
 | **Notifications & email** | Swoosh + SMTP, HTML templates, delivery logging | `lib/bacon8/email`, `notifications` |
 | **Moderation & audit** | Audit log, moderation queue, admin LiveViews | `lib/bacon8/moderation`, `audit.ex` |
 | **Games platform** | Games, characters, the game-server registry, single-session claims, client releases and launcher downloads. Game-specific features come from plugins. **Its own database.** | `lib/bacon8/games` |
-| **Plugins** | WordPress-style: a game or feature is a folder under `plugins/`, compiled in and switched on or off from `/admin/plugins` without a redeploy. Four ship with the hub: **Bacon World**, a 3D multiplayer RPG in the browser (three.js; its notebook is [`BACON_WORLD.md`](plugins/bacon_world/BACON_WORLD.md)), **Bacon Store** (the shop), **Chat Channels** and **Suggestions & Bugs**. A private plugin (RaysSpaceSim) can live in the same folder as its own git repository. | `lib/bacon8/plugin.ex`, `plugins/` |
+| **Plugins** | WordPress-style: a game or feature is a folder under `plugins/`, compiled in and switched on or off from `/admin/plugins` without a redeploy. Three ship with the hub: **Bacon Store** (the shop), **Chat Channels** and **Suggestions & Bugs**. Private plugins live in the same folder, each as its own git repository: **Bacon World**, a 3D multiplayer RPG in the browser (three.js), Tears of Babylon, RaysSpaceSim and City Builder. | `lib/bacon8/plugin.ex`, `plugins/` |
 
 The **games platform** is the least generic and the most actively developed part.
 If you are here for a web app, it is the first thing to delete — it is cleanly
