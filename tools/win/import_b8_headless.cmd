@@ -10,4 +10,6 @@ if not errorlevel 1 (echo Close the Unreal editor first. & exit /b 1)
 set RC=%errorlevel%
 rem CPU access for the packaged game, a process a body (b8_cpu_access.log): in this one process it took over 42 GB
 if "%RC%"=="0" (call "%~dp0b8_cpu_access.cmd" & if errorlevel 1 set RC=2)
+rem a garment whose file has a new material keeps an empty slot for it (the engine's checkerboard) until this has run (missed on 2026-12-28)
+if "%RC%"=="0" call "%~dp0fill_empty_slots_headless.cmd"
 echo EXIT %RC% >> C:\Bacon8\tmp\import_b8_headless.log
