@@ -16,12 +16,18 @@ defmodule Bacon8Web.AuthController do
     Phoenix.Token.sign(Bacon8Web.Endpoint, @handoff_salt, user_id)
   end
 
+  @doc "Where a page sends the browser to have `user` signed in: with the hand-off, and the API token for the page's own calls."
+  def handoff_path(user) do
+    {:ok, jwt, _claims} = Bacon8.Auth.Guardian.encode_and_sign(user)
+    "/auth/login_success?" <> URI.encode_query(user_id: user.id, token: jwt, handoff: handoff_token(user.id))
+  end
+
   # Called when login succeeds
   def login_success(conn, %{"user_id" => user_id, "handoff" => handoff} = params)
       when is_binary(user_id) and is_binary(handoff) do
     with {:ok, ^user_id} <- Phoenix.Token.verify(Bacon8Web.Endpoint, @handoff_salt, handoff, max_age: @handoff_max_age),
          %Bacon8.Accounts.User{} = user <- Accounts.get_user(user_id) do
-      conn = Bacon8Web.Auth.put_user(conn, user)
+      conn = conn |> delete_session(:google_pending) |> Bacon8Web.Auth.put_user(user)
 
       # The API token for the page's own calls, kept only when it is this user's
       conn =

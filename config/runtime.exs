@@ -6,6 +6,11 @@ import Config
 # -------------------------------------------------
 config :swoosh, :api_client, false
 
+# Sign in with Google (docs/google-sign-in.md): off, and its buttons hidden, until both are set
+config :bacon8,
+  google_client_id: System.get_env("GOOGLE_CLIENT_ID"),
+  google_client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
+
 # Optional Projects API key used by Taskbar calendar to fetch project items
 config :bacon8, projects_api_key: System.get_env("PROJECTS_API_KEY") || ""
 

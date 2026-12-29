@@ -65,6 +65,24 @@ defmodule Bacon8.Accounts.AuthenticationTest do
     end
   end
 
+  describe "18 or older" do
+    test "register_user/2 refuses without the box ticked, whatever else is right, and keeps when it was" do
+      n = System.unique_integer([:positive])
+      attrs = %{"email" => "adult#{n}@example.com", "name" => "adult#{n}", "password" => "Str0ng-Enough-Pw!"}
+      for no <- [nil, false, "false", "", "maybe"], do: assert({:error, :age, "You have to be 18" <> _} = Accounts.register_user(Map.put(attrs, "adult", no)))
+      assert Accounts.get_user_by_email(attrs["email"]) == nil
+      assert {:ok, _, _} = Accounts.register_user(Map.put(attrs, "adult", true))
+      user = Accounts.get_user_by_email(attrs["email"])
+      assert DateTime.diff(DateTime.utc_now(), user.adult_confirmed_at) in 0..60
+
+      # an account that was never confirmed, made before there was a box, gets its date when it is asked for again
+      old = user_fixture(%{email_verified_at: nil, email_verification_token: Base.url_encode64("not used yet")})
+      assert old.adult_confirmed_at == nil
+      assert {:ok, _, _} = Accounts.register_user(%{attrs | "email" => old.email} |> Map.put("adult", "true"))
+      assert Accounts.get_user!(old.id).adult_confirmed_at
+    end
+  end
+
   describe "a new account's role" do
     @attrs %{"email" => "new@example.com", "name" => "newcomer", "password" => "Str0ng-Enough-Pw!"}
 

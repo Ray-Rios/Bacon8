@@ -152,6 +152,7 @@ defmodule Bacon8Web.Router do
     live "/auth/verify", AuthLive, :verify_code
     live "/auth/verify-email", AuthLive, :verify_email
     live "/auth/resend-verification", AuthLive, :resend_verification
+    live "/auth/google/finish", GoogleLive
 
     # Public blog/store/chat/etc.
     live "/blog", BlogLive, :index
@@ -214,6 +215,8 @@ defmodule Bacon8Web.Router do
     pipe_through :browser
 
     get "/auth/login_success", AuthController, :login_success
+    get "/auth/google", GoogleController, :start
+    get "/auth/google/callback", GoogleController, :callback
     get "/games/:game_slug/launcher", LauncherDownloadController, :show
     get "/auth/logout", AuthController, :logout
     post "/auth/logout", AuthController, :logout

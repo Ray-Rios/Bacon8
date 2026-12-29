@@ -7,6 +7,9 @@ original takes (Fantozzi's grass/sand steps over a soft heel thump from Kenney's
 build_audio.py converts them to MP3 with small gain changes. CC0 needs no credit, but here are
 the people who recorded them.
 
+`node_on_*`, `node_off_*` (the skill tree) and `dodge_*` (the side-step) are nobody's recordings: designed from oscillators and
+noise by `art/pipeline/scripts/audio/build_tree_sounds.py` (2026-12-28); RaysSpaceSim and Tears of Babylon have the same takes.
+
 | Pack | By | Used for |
 |---|---|---|
 | [female rpg voice starter pack](https://opengameart.org/content/female-rpg-voice-starter-pack) | cicifyre | voice_f_* |

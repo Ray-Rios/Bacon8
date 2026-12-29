@@ -60,7 +60,7 @@ that seems obvious; many were tried.
   find it from Claude's shell.
 - **From a cloud session linked to the PC**: the folder is mounted in a Linux shell. A call ends after 180 seconds and takes its background jobs with it,
   so work one repository or one body at a time. It can't run Windows programs, so no Unreal, Unity or full art build, and `art/pipeline/gltf/node_modules` holds
-  Windows builds (`sharp` fails).
+  Windows builds (`sharp` fails). RaysSpaceSim's C++ can still be checked, in the session's own container: `plugins/rays_space_sim/unreal/Scripts/cloud_check/README.md`.
   Its `/tmp` is shared with other sessions: keep scripts in a folder of your own.
 - `git status` there, per repository, or every line looks changed: `git -c core.autocrlf=true -c core.fileMode=false status --short`. RaysSpaceSim's takes 90 s.
 - Keep a file's line endings as they are (`BACON8.md` §6, 15).

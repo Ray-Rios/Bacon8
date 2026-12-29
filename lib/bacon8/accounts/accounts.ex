@@ -21,7 +21,17 @@ defmodule Bacon8.Accounts do
   # ---------------------
   # Enhanced registration with security checks
   # ---------------------
+  @doc """
+  A new account, from the site's form or the API. `attrs["adult"]` has to be ticked ("I am 18 or older", the owner,
+  2026-12-28): without it there is no account, and with it the moment is kept (`adult_confirmed_at`).
+  """
   def register_user(attrs, opts \\ []) do
+    if attrs["adult"] in [true, "true", "on", "1"],
+      do: do_register_user(attrs, opts),
+      else: {:error, :age, "You have to be 18 or older to make an account. Please tick the box to say that you are."}
+  end
+
+  defp do_register_user(attrs, opts) do
     ip_address = Keyword.get(opts, :ip_address)
     email = String.trim(attrs["email"] || "")
     username = String.trim(attrs["name"] || "")
@@ -34,6 +44,8 @@ defmodule Bacon8.Accounts do
         if existing_user.email_verified_at do
           {:error, :email_taken, "An account with this email address already exists."}
         else
+          # (the box was ticked again just now: an unconfirmed account from before there was one gets its date)
+          existing_user = confirm_adult(existing_user)
           # Email not verified, resend verification email
           case Bacon8.Accounts.EmailVerification.send_verification_email(existing_user) do
             {:ok, message} ->
@@ -78,6 +90,12 @@ defmodule Bacon8.Accounts do
         end
     end
   end
+
+  defp confirm_adult(%User{adult_confirmed_at: nil} = user),
+    do: user |> Ecto.Changeset.change(adult_confirmed_at: DateTime.utc_now() |> DateTime.truncate(:second)) |> Repo.update!()
+
+  defp confirm_adult(user), do: user
+
   defp check_registration_rate_limit(nil), do: :ok
   defp check_registration_rate_limit(ip_address) do
     Bacon8.Accounts.RateLimit.check_registration_limit(ip_address)
@@ -99,6 +117,7 @@ defmodule Bacon8.Accounts do
       # Create the user
       case %User{}
            |> User.registration_changeset(attrs_with_ip, role: role)
+           |> Ecto.Changeset.put_change(:adult_confirmed_at, DateTime.utc_now() |> DateTime.truncate(:second))
            |> Repo.insert() do
         {:ok, user} ->
           user
@@ -241,6 +260,24 @@ defmodule Bacon8.Accounts do
       
       {:error, _} ->
         {:error, "Too many login attempts. Please try again later."}
+    end
+  end
+
+  @doc """
+  A sign-in Google vouched for (Bacon8.Accounts.Google): everything `authenticate_user_secure/3` asks but the password, with the
+  same answers.
+  """
+  def sign_in_vouched(%User{} = user, opts \\ []) do
+    case may_sign_in(user) do
+      :ok when user.two_factor_enabled ->
+        {:two_factor, user}
+
+      :ok ->
+        reset_failed_login_attempts(user, Keyword.get(opts, :ip_address), user_agent: Keyword.get(opts, :user_agent, "Unknown"))
+        {:ok, user}
+
+      error ->
+        error
     end
   end
 
@@ -629,6 +666,9 @@ defmodule Bacon8.Accounts do
       blocked_user_ids: [],
       email_verification_token: nil,
       password_reset_token: nil,
+      google_sub: nil,
+      google_linked_at: nil,
+      confirmed_email: nil,
       registration_ip: nil,
       last_login_ip: nil,
       stripe_customer_id: nil

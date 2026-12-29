@@ -539,7 +539,7 @@ defmodule Bacon8Web.AuthLive do
          |> put_flash(:error, "An account with this email already exists. Please try logging in instead.")
          |> assign(form: form, errors: ["An account with this email already exists"])}
 
-      {:error, reason, message} when reason in [:email_taken, :username_taken] ->
+      {:error, reason, message} when reason in [:email_taken, :username_taken, :age] ->
         register_failed(socket, user_params, message)
 
       {:error, message} when is_binary(message) ->
@@ -756,6 +756,19 @@ defmodule Bacon8Web.AuthLive do
                 />
               </div>
 
+              <label :if={@action == :register} for="user_adult" class="flex items-center gap-3 text-white text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="user[adult]"
+                  id="user_adult"
+                  value="true"
+                  checked={@form_data["adult"] == "true"}
+                  required
+                  class="h-5 w-5 rounded accent-blue-500 cursor-pointer"
+                />
+                I am 18 or older
+              </label>
+
               <!-- Forgot Password Link (only show on login) -->
               <%= if @action == :login do %>
                 <div class="text-right">
@@ -784,6 +797,12 @@ defmodule Bacon8Web.AuthLive do
               </button>
               </form>
             </div>
+
+            <!-- a plain link: it leaves the site (Bacon8Web.GoogleController) -->
+            <a :if={Bacon8.Accounts.Google.enabled?()} id="google-sign-in" href="/auth/google"
+              class="mt-4 block w-full rounded-lg bg-white py-3 text-center font-medium text-gray-800 hover:bg-gray-100">
+              <%= if @action == :login, do: "Sign in with Google", else: "Sign up with Google" %>
+            </a>
             
             <div class="mt-6 text-center">
               <%= if @action == :login do %>

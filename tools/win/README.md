@@ -37,7 +37,8 @@ No secrets here (the test database's `POSTGRES_PASSWORD=postgres` is a throwaway
 | `b8_cpu_access.cmd [<Body> ...]` | RaysSpaceSim: CPU access on every body and garment (or the bodies named), the editor closed; one process a body, about 3 GB of memory; ends `EXIT 0`, or names the body that didn't finish | `b8_cpu_access.log` |
 | `b8_preview.cmd <scene> <body> <garments>` | RaysSpaceSim: a dressed figure on a floor, pictures, quit (its header has the arguments) | see its header |
 | `make_{lake_assets,night_sky}_headless.cmd`, `ism_usage_headless.cmd`, `no_nanite_humans_headless.cmd`, `unmask_covered_headless.cmd` | RaysSpaceSim: makes or repairs those assets, the editor closed (each header says when) | a log of the same name |
-| `import_{body,hats,icons,kit,mobs,audio,grown_trees}_headless.cmd` | RaysSpaceSim: those assets, the editor closed | a log of the same name |
+| `import_anims_headless.cmd [<Body> ...]` | RaysSpaceSim: the bodies' clips and montages, after an art build that changed the animation packs, the editor closed; all six bodies when none is named | `import_anims_headless.log` |
+| `import_{hats,icons,kit,mobs,grown_trees}_headless.cmd`, `import_audio_headless.cmd [<Event> ...]` | RaysSpaceSim: those assets, the editor closed (sounds from `Saved\AudioImport`; every event when none is named, which is slow) | a log of the same name |
 | `b8_fix_materials.cmd`, `covered_masters_headless.cmd`, `hair_masters_headless.cmd`, `*_empty_slots_headless.cmd`, `diag_*_headless.cmd` | RaysSpaceSim: one-off repairs and checks of imported assets | a log of the same name |
 | `art_build.cmd` | `art\pipeline\build.cmd` with a log. If it can't find `build.cmd` (from Claude's shell it doesn't), call that by its full path | `art_build.log` |
 | `compact_docker_disk.ps1` | as administrator: gives Docker's freed space back to Windows; the hub is down for a few minutes | console |

@@ -127,7 +127,12 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 | Merchants, the bank and selling are Bacon World's: the inventory opens beside the window, right-click moves an item either way. | |
 | **Animals on four legs share one skeleton**, 33 bones, and one maker of clips; new ones go on it. Deaths are worked out by physics when the model is built. | `art/pipeline/README.md` |
 | **Mounts**: horse, cow, goat, sheep, duck, goose, giant peacock, the drakes, the Kraken and rideable dinosaurs, bought in the store or won in a game (Baconator drops one of the store's), belong to the account and are ridden in every game that has a sign-in, through its stablemaster. They fight with their own two attacks. RaysSpaceSim allows them only in single-planet Holo-sims; solar systems keep the ships. The list and who owns what are the hub's (`Bacon8.Mounts`). So far: the three drakes and the Kraken, in Bacon World, Tears of Babylon and RaysSpaceSim; the others follow. City Builder has no sign-in, so no mounts. The Kraken goes ashore too. | `docs/games-platform.md`, `TODO.md` |
-| **The same keys in every game**: X puts the weapons away and takes them out, V is the PvP switch, B is Break ("Break objects", never "Smash"), M calls or dismisses the mount, N is the map, and Space jumps higher the longer it is held. None of them is given to a skill. Each game's options list them. City Builder has only the jump: no weapons, mounts or PvP, and its V changes the view. Bacon World and Tears of Babylon have the night's wisp on L. | each game's key list |
+| **The same keys in every game**: X puts the weapons away and takes them out, V is the PvP switch, B is Break ("Break objects", never "Smash"), M calls or dismisses the mount, N is the map, and Space jumps higher the longer it is held. None of them is given to a skill. Shift with A or D, weapons out, is a side-step in Bacon World, RaysSpaceSim and Tears of Babylon. Each game's options list them. City Builder has only the jump: no weapons, mounts or PvP, and its V changes the view. Bacon World and Tears of Babylon have the night's wisp on L. | each game's key list |
+| **Skills are done at once and cost stamina; spells take a casting time and mana.** In Bacon World and RaysSpaceSim skills sit on seventeen triggers: Q, E and F, each alone, with Shift, with W and with D; Shift + left or right click, W + left or right click, D + left click. T and Z are free. Spells have bars of their own, 2 x 10. | `skill-triggers.ts`, `CosmicSkills.h` |
+| **One skill and spell tree for Bacon World and RaysSpaceSim**, which have the same abilities; Bacon World's costs, waits and damage hold. Tears of Babylon has a tree of its own, of six branches: Ranger, Hunter, Cleric, Tank, Assassin, Arcane. In all three: two points a level, and a point can be taken back. | `abilities.ex` and `skill_tree.ex`, exported to `b8_skills.txt`; `data/progress.json` |
+| **Six attributes, STA, STR, DEX, AGI, INT, WIS**, ten of each at the start and none given by a level: they stand on the trees, and weapons and armour add to them. Strength is behind every melee weapon, dexterity behind bows and guns, intelligence behind spells and energy weapons, agility behind dodging, wisdom behind whatever heals, stamina behind health. | `attributes.ex`, `CosmicSkills.h`, `progress.gd` |
+| **Fifty levels that take real time**, each longer than the last: minutes for the first, hours for the twentieth, about 175 hours for all by estimate. | `BaconWorld.Balance`, `TEARS_OF_BABYLON.md` §3 |
+| **The trees' icons are painted by code from our own models**, one source for all the games; a node lights up and goes out with an animation and a sound in each. | `art/pipeline/icons/README.md` |
 | **The camera looks over the right shoulder** whenever a gun or a bow is in hand, so the crosshair is beside the head; without one it is behind. Aiming doesn't change: a shot goes where the crosshair points. | each game's camera |
 | Cloth (capes, skirts) is one simulation written three times, line for line: `cloth-sim.ts`, `b8_cloth.gd`, `B8Cloth.cpp`. A change to one goes to all. | `art/pipeline/README.md` "Cloth" |
 | A garment never cuts a hole at its edge: what is under it goes on under the edge. Art faults (weights, cracks, slider keys, covers) are fixed in the art build, so every game gets the fix. | `art/pipeline/README.md` |
@@ -188,6 +193,8 @@ context functions, which always scope by the authenticated user id.
   `authenticate_user_secure/3` then answers `{:two_factor, user}`, which signs nobody in; `finish_two_factor/3` does, with
   the authenticator app's code or a backup code. The API answers 401 with `error_code: "two_factor_required"` until the
   login carries `code`. An admin turns it off for someone locked out (`/admin/user-management`).
+- **Sign in with Google** (`Bacon8.Accounts.Google`), off until its two keys are set: known by Google's own id, linked to the account that confirmed the same address, two-factor asked for as
+  well. Whose account it is, and what the owner has to set up: `docs/google-sign-in.md`.
 - **Wrong passwords** are throttled per address and account (`Bacon8.Accounts.RateLimit`); no account is
   ever locked by them, so nobody can lock another person out.
 - **Dedicated game servers:** `X-API-Key` matching `GAMES_SERVER_API_KEY`, always
@@ -385,7 +392,7 @@ Each of these has already cost a build, an outage, or a security hole.
 
 20. **Only the sign-in page's hand-off sets the browser's session.** `GET /auth/login_success` signs the
     browser in as `user_id` only with `handoff`, a `Phoenix.Token` that `AuthLive` signs for that user
-    after `Accounts.authenticate_user_secure/3` (and `finish_two_factor/3`, for an account with two-factor sign-in) has passed (`AuthController.handoff_token/1`, salt
+    after `Accounts.authenticate_user_secure/3` (and `finish_two_factor/3`, for an account with two-factor sign-in) has passed, or Google's answer (`Accounts.sign_in_vouched/2`) (`AuthController.handoff_token/1`, salt
     "login handoff", good for 60 seconds), and gives the session a new id. Any other code that wants to sign a browser in
     goes through the same hand-off; never `put_session(:user_id, ...)` from a value a request
     supplied. Tests: `test/bacon8_web/controllers/auth_controller_test.exs`.
@@ -422,6 +429,7 @@ Read the full text before changing one.
 | Pages and blog | The in-place page builder | [docs/pages-blog-builder.md](docs/pages-blog-builder.md) |
 | Trust and safety | Reports, takedowns, evidence, what the law asks | [docs/trust-and-safety.md](docs/trust-and-safety.md) |
 | Phone and desktop notifications | Web Push for every notification | [docs/notifications.md](docs/notifications.md) |
+| Sign in with Google | Whose account it is, how it is kept safe, setting it up | [docs/google-sign-in.md](docs/google-sign-in.md) |
 | Secrets | What each costs to change, how often, and the script | [docs/secrets-rotation.md](docs/secrets-rotation.md) |
 | Visitor addresses | Why Docker Desktop hides them, what the hub does about it, and the choices | [docs/visitor-addresses.md](docs/visitor-addresses.md) |
 

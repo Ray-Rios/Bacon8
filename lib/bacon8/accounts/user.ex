@@ -51,6 +51,12 @@ defmodule Bacon8.Accounts.User do
     field :password_reset_token, :string
     field :password_reset_sent_at, :utc_datetime
     field :approved_at, :utc_datetime
+    # when they ticked "I am 18 or older" (nil: made before the box was there, 2026-12-29)
+    field :adult_confirmed_at, :utc_datetime
+    # Sign in with Google (Bacon8.Accounts.Google): Google's id for the person, and the address this account last confirmed
+    field :google_sub, :string, redact: true
+    field :google_linked_at, :utc_datetime
+    field :confirmed_email, :string
     field :registration_ip, :string
     field :last_login_ip, :string
     field :last_login_at, :utc_datetime
@@ -87,6 +93,38 @@ defmodule Bacon8.Accounts.User do
     |> put_password_hash()
     # New users start as "pending" until email is verified
     |> put_change(:status, "pending")
+  end
+
+  @doc """
+  An account made by a sign-in with Google (Bacon8.Accounts.Google), or an unconfirmed one taken over by it: the address is
+  confirmed, and the password is one nobody knows. Nothing here comes from a form but the name.
+  """
+  def google_changeset(user, %{name: name, email: email, role: role} = made) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    nobodys = 48 |> :crypto.strong_rand_bytes() |> Base.encode64()
+
+    user
+    |> cast(%{name: name, email: email}, [:name, :email])
+    |> validate_required([:name, :email])
+    |> validate_email()
+    |> validate_name()
+    |> unique_constraint(:email, message: "An account with this email already exists")
+    |> unique_constraint(:google_sub, message: "That Google account has an account here already")
+    |> change(
+      role: role,
+      is_admin: role == "admin",
+      status: "active",
+      password_hash: Pbkdf2.hash_pwd_salt(nobodys),
+      email_verified_at: now,
+      confirmed_email: email,
+      email_verification_token: nil,
+      password_reset_token: nil,
+      google_sub: made.google_sub,
+      google_linked_at: now,
+      adult_confirmed_at: now,
+      registration_ip: made.registration_ip,
+      session_version: made.session_version
+    )
   end
 
   # Enhanced email validation
@@ -394,6 +432,7 @@ defmodule Bacon8.Accounts.User do
     user
     |> change()
     |> put_change(:email_verified_at, DateTime.utc_now() |> DateTime.truncate(:second))
+    |> put_change(:confirmed_email, user.email && String.downcase(user.email))
     |> put_change(:email_verification_token, nil)
     # Activate user after email verification (unless manually disabled)
     |> put_change(:status, if(user.status == "disabled", do: "disabled", else: "active"))

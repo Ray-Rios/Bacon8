@@ -7,12 +7,13 @@ defmodule Bacon8Web.Api.ApiAuthController do
   # UNIFIED AUTHENTICATION FUNCTIONS
   # ===================================
 
-  # POST /api/auth/register - Unified registration for web and games
+  # POST /api/auth/register - Unified registration for web and games. `adult: true` says that they are 18 or older: without it, 422
   def register(conn, %{"email" => email, "password" => password} = user_params) do
     formatted_params = %{
       "email" => email,
       "password" => password,
-      "name" => user_params["name"] || email
+      "name" => user_params["name"] || email,
+      "adult" => user_params["adult"]
     }
 
     ip_address = Bacon8.Accounts.RateLimit.get_client_ip(conn)
@@ -65,6 +66,11 @@ defmodule Bacon8Web.Api.ApiAuthController do
           message: "An account with this email already exists. Please try logging in instead.",
           redirect_to: "login"
         })
+
+      {:error, :age, message} ->
+        conn
+        |> put_status(:unprocessable_entity)
+        |> json(%{success: false, message: message, errors: %{adult: [message]}})
 
       {:error, :username_taken, message} ->
         conn

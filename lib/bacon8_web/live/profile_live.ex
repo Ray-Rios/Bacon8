@@ -898,6 +898,12 @@ defmodule Bacon8Web.ProfileLive do
 
                   <hr class="border-gray-600 my-6">
 
+                  <%= if Bacon8.Accounts.Google.enabled?() or @user.google_sub do %>
+                    <.live_component module={Bacon8Web.GoogleComponent} id="google" user={@user} />
+
+                    <hr class="border-gray-600 my-6">
+                  <% end %>
+
                   <div>
                     <h3 class="text-lg font-medium text-white mb-2">Signed in somewhere you don't recognise?</h3>
                     <p class="text-gray-400 text-sm mb-4">
