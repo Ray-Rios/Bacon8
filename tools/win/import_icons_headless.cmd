@@ -1,7 +1,7 @@
 @echo off
 call "%~dp0paths.cmd"
 rem RaysSpaceSim's item pictures imported headless (2026-12-05; Scripts\import_item_icons_headless.py): "import_icons_headless.cmd pond_perch",
-rem or no names for every picture (slow). Run with the Unreal editor CLOSED.
+rem "new" for those not imported yet or drawn anew since, or no names for every picture (slow). Run with the Unreal editor CLOSED.
 rem Output: C:\Bacon8\tmp\import_icons_headless.log.
 set U=C:\Bacon8\plugins\rays_space_sim\unreal
 tasklist /FI "IMAGENAME eq UnrealEditor.exe" | find /I "UnrealEditor.exe" > nul

@@ -14,9 +14,10 @@ defmodule Bacon8.GameContent.Loot do
         "coins": [0, 3]           copper, times the level
       }
 
-  An entry may name a kind of item by its worth instead of one item: `{"any": "gun", "value": [600, 1500]}`. The hub doesn't
-  know every game's items, so a roll here gives it as `"any gun 600-1500"`; the game picks which (Tears of Babylon's
-  `loot.gd`, which rolls these tables itself, on its zone servers).
+  An entry may name a kind of item instead of one item, by how far its level is from the creature's, `{"any": "gun", "levels": [-4, 1]}`,
+  or by its worth, `{"any": "gun", "value": [600, 1500]}`. The hub doesn't know every game's items, so a roll here gives it as
+  `"any gun, level 6-11"` or `"any gun 600-1500"`; the game picks which (Tears of Babylon's `loot.gd`, which rolls these tables
+  itself, on its zone servers).
 
   `roll/4` gives `%{items: [%{item_id, quantity}], coins: n}`. Options:
 
@@ -92,7 +93,7 @@ defmodule Bacon8.GameContent.Loot do
   defp do_roll(%{} = t, ctx, depth) do
     always =
       for e <- list(t["always"]), item_ok?(e, ctx), :rand.uniform() < min(1.0, num(e["chance"], 1.0) * ctx.mult) do
-        %{item_id: item(e), quantity: qty(e["qty"])}
+        %{item_id: item(e, ctx.level), quantity: qty(e["qty"])}
       end
 
     pool = Enum.filter(list(t["pool"]), &(item_ok?(&1, ctx) and level_ok?(&1, ctx.level)))
@@ -105,7 +106,7 @@ defmodule Bacon8.GameContent.Loot do
         weighted = [{nil, empty} | Enum.map(pool, &{&1, max(0.0, num(&1["weight"], 1.0))})]
 
         for _ <- 1..rolls(t["rolls"])//1, e <- [pick(weighted)], e != nil do
-          %{item_id: item(e), quantity: qty(e["qty"])}
+          %{item_id: item(e, ctx.level), quantity: qty(e["qty"])}
         end
       end
 
@@ -139,9 +140,14 @@ defmodule Bacon8.GameContent.Loot do
   defp between({a, a}), do: a
   defp between({a, b}), do: a + :rand.uniform(b - a + 1) - 1
 
-  defp item(%{"item" => id}), do: id
+  defp item(%{"item" => id}, _level), do: id
 
-  defp item(%{"any" => kind} = e) do
+  defp item(%{"any" => kind, "levels" => [_, _] = levels}, level) do
+    {lo, hi} = span(levels)
+    "any #{kind}, level #{max(1, level + lo)}-#{max(1, level + hi)}"
+  end
+
+  defp item(%{"any" => kind} = e, _level) do
     {lo, hi} = span(e["value"])
     "any #{kind} #{lo}-#{hi}"
   end
