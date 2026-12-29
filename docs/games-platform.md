@@ -14,6 +14,7 @@
 | `GameCharacter.instance_id` / `instance_location` | resume-in-instance: where to put a character on next login, opaque to the hub |
 | launcher download controller | `/games/:game_slug/launcher`; filename from the manifest's `launcher.filename` or the game's name |
 | items and passes | `GET /api/games/:game_slug/entitlements`: the player's active entitlements in that game (the kinds its plugin declares in `entitlement_kinds/0`, or named after its slug, like `bacon_world_mount`); `.../entitlements/check?kind=&key=` answers `{active}`. A player token reads its own; the server key passes `user_id` |
+| mounts | `Bacon8.Mounts`: one list and one ownership for every game (entitlement kind `bacon_world_mount`, whatever game it is ridden in). `GET /api/games/:game_slug/mounts?character_id=`: the list, what the account owns, what that character chose; `POST .../characters/:id/mount` chooses. Bacon World calls the module itself |
 
 ### What belongs to a game's own plugin
 

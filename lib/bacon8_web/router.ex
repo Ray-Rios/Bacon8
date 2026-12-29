@@ -343,6 +343,10 @@ defmodule Bacon8Web.Router do
     get "/:game_slug/bank", Api.BankController, :show
     put "/:game_slug/bank", Api.BankController, :update
 
+    # The mounts of the account (Bacon8.Mounts): the list, what's owned, and which one a character rides
+    get "/:game_slug/mounts", Api.MountsController, :index
+    post "/:game_slug/characters/:id/mount", Api.MountsController, :choose
+
     get "/:game_slug/characters", Api.GamesController, :list_characters
     post "/:game_slug/characters", Api.GamesController, :create_character
 
