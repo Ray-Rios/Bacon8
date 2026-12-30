@@ -129,7 +129,7 @@ defmodule Bacon8.Accounts do
   end
 
   # ---------------------
-  # Update profile (name/email)
+  # Update profile (name/bio/avatar; the address: Bacon8.Accounts.EmailChange)
   # ---------------------
   def update_profile(%User{} = user, attrs) do
     Repo.transaction(fn ->
@@ -580,8 +580,9 @@ defmodule Bacon8.Accounts do
     update_profile(user, attrs)
   end
 
+  @doc "The profile's form. It checks the address as well, which `update_user_profile/2` doesn't save (Bacon8.Accounts.EmailChange)."
   def change_user_profile(%User{} = user, attrs \\ %{}) do
-    User.profile_changeset(user, attrs)
+    user |> User.profile_changeset(attrs) |> Ecto.Changeset.merge(User.new_email_changeset(user, attrs))
   end
 
   def update_user_password(%User{} = user, attrs) do
@@ -669,6 +670,9 @@ defmodule Bacon8.Accounts do
       google_sub: nil,
       google_linked_at: nil,
       confirmed_email: nil,
+      new_email: nil,
+      new_email_code: nil,
+      new_email_sent_at: nil,
       registration_ip: nil,
       last_login_ip: nil,
       stripe_customer_id: nil

@@ -28,10 +28,21 @@ defmodule Bacon8Web.ProfileSettingsTest do
       assert %{name: "Ada", bio: "Builds bridges"} = now(me)
     end
 
-    test "refuses an email address somebody else has", %{me: me, view: view} do
+    test "refuses an email address somebody else has, and says why", %{me: me, view: view} do
       other = person("member")
-      render_submit(form(view, "form[phx-submit=save]", user: %{email: other.email}))
-      assert now(me).email == me.email
+      html = render_submit(form(view, "form[phx-submit=save]", user: %{name: "Ada", email: other.email}))
+      assert html =~ "An account with this email address already exists."
+      assert html =~ "Your address is still #{me.email}"
+      refute has_element?(view, "#new-email")
+      assert %{name: "Ada", email: email, new_email: nil} = now(me)
+      assert email == me.email
+    end
+
+    test "says at once what can't be an address", %{me: me, view: view} do
+      assert render_change(form(view, "form[phx-submit=save]", user: %{email: "nobody"})) =~ "Please enter a valid email address"
+      render_submit(form(view, "form[phx-submit=save]", user: %{email: ""}))
+      assert %{new_email: nil} = kept = now(me)
+      assert kept.email == me.email
     end
 
     test "takes nothing but its own fields", %{me: me, view: view} do
@@ -41,6 +52,48 @@ defmodule Bacon8Web.ProfileSettingsTest do
 
       assert %{name: "Ada", avatar_url: nil, role: "member", is_admin: false, avatar_color: colour} = now(me)
       assert colour == me.avatar_color
+    end
+  end
+
+  describe "a new email address" do
+    setup %{me: me, view: view} do
+      letters_here()
+      new = "new#{System.unique_integer([:positive])}@example.com"
+      html = render_submit(form(view, "form[phx-submit=save]", user: %{name: "Ada", email: new}))
+      %{new: new, html: html, code: code_from_letter(new), old: me.email}
+    end
+
+    test "waits for its code, the old one shown and kept meanwhile", %{me: me, view: view, new: new, old: old, html: html} do
+      assert html =~ "To change your address, type in the code we mailed to #{new}."
+      assert view |> element("input[name='user[email]']") |> render() =~ old
+      assert view |> element("#new-email") |> render() =~ new
+      assert %{name: "Ada", email: ^old, new_email: ^new} = now(me)
+
+      # still there on a page opened later, on both tabs, and saving the rest of the profile leaves it waiting
+      {:ok, later, _html} = live(signed_in(me), "/profile?tab=email")
+      assert later |> element("#new-email") |> render() =~ new
+      render_submit(form(view, "form[phx-submit=save]", user: %{bio: "Builds bridges"}))
+      assert %{bio: "Builds bridges", email: ^old, new_email: ^new} = now(me)
+      refute_receive {:email, _}, 100
+    end
+
+    test "counts once the code is typed in", %{me: me, view: view, new: new, old: old, code: code} do
+      wrong = if code == "000000", do: "111111", else: "000000"
+      assert render_submit(form(view, "#new-email-code", code: wrong)) =~ "Tries left: 4."
+      assert now(me).email == old
+      assert render_submit(form(view, "#new-email-code", code: code)) =~ "Your address is #{new} now."
+      refute has_element?(view, "#new-email")
+      assert view |> element("input[name='user[email]']") |> render() =~ new
+      assert %{email: ^new, confirmed_email: ^new} = now(me)
+    end
+
+    test "another code can be asked for, and the change called off", %{me: me, view: view, new: new, old: old} do
+      assert render_click(element(view, "button[phx-click=resend_new_email]")) =~ "We mailed a new code to #{new}"
+      code = code_from_letter(new)
+      render_click(element(view, "button[phx-click=cancel_new_email]"))
+      refute has_element?(view, "#new-email")
+      render_hook(view, "confirm_new_email", %{"code" => code})
+      assert %{email: ^old, new_email: nil} = now(me)
     end
   end
 

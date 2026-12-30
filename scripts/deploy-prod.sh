@@ -12,6 +12,9 @@ Usage: $0 [OPTIONS]
 OPTIONS:
     --fresh         Fresh install mode: Delete database PVC and restore from backup
                     (Default: Preserve existing database between deployments)
+    --no-build      Deploy the bacon8:prod image that is already there instead of
+                    building one. For a deploy that stopped after the site was taken
+                    down, and for going back: docker tag bacon8:previous bacon8:prod
     # NOTE: This script intentionally does NOT create a Kubernetes cluster.
     # It expects a kubeconfig/cluster to be available.
     --help, -h      Show this help message
@@ -19,8 +22,14 @@ OPTIONS:
 EXAMPLES:
     $0              # Normal deployment - preserves database
     $0 --fresh      # Fresh install - wipes database and restores from backup
+    $0 --no-build   # Bring up the image that is there, without a build
 
 BEHAVIOR:
+    Every mode:
+        - Builds the new image first, while the site stays up. If anything goes
+          wrong up to there, the site was never touched
+        - Then backs up, takes the site down and brings the new version up
+    
     Normal Mode (default):
         - Backs up database before deployment
         - Preserves postgres PVC across namespace deletion
@@ -38,17 +47,19 @@ EOF
 fi
 
 # CLI flags
-# --fresh: fresh install
 # The script uses a standard docker build; avoid build flags to preserve default behavior
-
-# Check for --fresh flag
 FRESH_INSTALL=false
-if [[ "$*" == *"--fresh"* ]]; then
-    FRESH_INSTALL=true
+NO_BUILD=false
+for arg in "$@"; do
+    case "$arg" in
+        --fresh) FRESH_INSTALL=true ;;
+        --no-build) NO_BUILD=true ;;
+        *) echo "❌ Unknown option: $arg (see $0 --help)"; exit 1 ;;
+    esac
+done
+if [ "$FRESH_INSTALL" = true ]; then
     echo "🆕 FRESH INSTALL MODE: Database will be completely wiped and restored from backup"
 fi
-
-# No custom build flags supported - docker image built with default cache semantics
 
 # Colors for output
 RED='\033[0;31m'
@@ -69,6 +80,30 @@ print_error() {
     echo -e "${RED}❌ $1${NC}"
 }
 
+# However the script ends, its last lines say what became of the site
+SITE=untouched   # untouched -> down -> up
+DOWN_SINCE=0
+minutes() { echo "$(($1 / 60)) min $(($1 % 60)) s"; }
+on_exit() {
+    local code=$?
+    trap - EXIT
+    if [ "$code" -ne 0 ]; then
+        echo ""
+        case "$SITE" in
+            untouched)
+                print_error "The deploy stopped before the site was touched: it is as it was when the deploy began. The reason is above." ;;
+            down)
+                print_error "The deploy stopped after the old version was taken down: THE SITE IS DOWN. The reason is above."
+                echo "   To try again with the image that was built:  bash scripts/deploy-prod.sh --no-build"
+                echo "   To go back to the version from before:       docker tag bacon8:previous bacon8:prod && bash scripts/deploy-prod.sh --no-build" ;;
+            up)
+                print_warning "The new version came up, but a step after that failed. The reason is above." ;;
+        esac
+    fi
+    exit "$code"
+}
+trap on_exit EXIT
+
 # Database configuration
 DB_USER=${DB_USER:-postgres}
 DB_NAME=${DB_NAME:-bacon8_prod}
@@ -80,7 +115,129 @@ BACKUP_DIR=${BACKUP_DIR:-./backups}
 mkdir -p "$BACKUP_DIR"
 echo "📁 Using backup directory: $BACKUP_DIR"
 
-if kubectl get namespace bacon8 &> /dev/null; then
+# ----------------------------------------------------------------------------
+# PART 1: WHILE THE OLD VERSION KEEPS SERVING
+#
+# All that is slow or can fail happens here: the checks, the build and what comes
+# from the internet. Until 2026-12-30 the namespace was deleted first, so the site
+# was down for the whole build, and a build that failed left it down.
+# ----------------------------------------------------------------------------
+echo "🥓 Deploying Production"
+echo "======================================"
+
+# Pre-flight checks
+echo "🔍 Running pre-flight checks..."
+
+# Check if kubectl is available
+if ! command -v kubectl &> /dev/null; then
+    print_error "kubectl is not installed or not in PATH"
+    exit 1
+fi
+print_status "kubectl is available"
+
+# Note: Linting is handled by GitHub Actions CI
+# Docker build will catch any real compilation errors
+print_status "Skipping pre-deployment linting (handled by CI)"
+
+# Check if Docker is available
+if ! command -v docker &> /dev/null; then
+    print_error "Docker is not installed or not in PATH"
+    exit 1
+fi
+print_status "Docker is available"
+
+# Check if we can connect to Kubernetes cluster
+if ! kubectl cluster-info &> /dev/null; then
+    print_error "Cannot connect to Kubernetes cluster"
+    exit 1
+fi
+print_status "Kubernetes cluster is accessible"
+
+# Manifests that don't render would stop the deploy half way, with the site down.
+# (The output holds secrets: it goes nowhere.)
+kubectl kustomize k3s/overlays/prod/ > /dev/null
+for plugin_k3s in plugins/*/k3s; do
+    [ -f "$plugin_k3s/kustomization.yaml" ] || continue
+    kubectl kustomize "$plugin_k3s" > /dev/null
+done
+print_status "Kubernetes manifests render"
+
+if [ "$NO_BUILD" = true ]; then
+    if ! docker image inspect bacon8:prod > /dev/null 2>&1; then
+        print_error "--no-build needs a bacon8:prod image, and there is none"
+        exit 1
+    fi
+    print_warning "Not building: deploying the bacon8:prod image from $(docker image inspect -f '{{.Created}}' bacon8:prod)"
+else
+    echo "🔨 Building production Docker image with BuildKit (the site stays up meanwhile)..."
+
+    # what the last builds left behind, so this one reuses its space (each deploy used to make Docker's disk file on C: grow)
+    bash scripts/docker-tidy.sh || true
+
+    # Built as bacon8:next. A pod that restarts during the build takes bacon8:prod, which has to be the old version until the
+    # site is taken down.
+    # Use multi-stage Dockerfile for faster builds
+    docker build --no-cache -f Dockerfile.multistage -t "bacon8:next" --progress=plain --build-arg "MIX_ENV=prod" .
+    print_status "Production image built: bacon8:next"
+fi
+
+# NOTE: game server images are NOT built here. A game plugin that runs its
+# own servers ships its own build pipeline (for example
+# plugins/<slug>/deploy-game.sh), and the two usually meet at an image name in
+# k3s/overlays/prod/configmap.yaml, which this script applies along with
+# everything else.
+
+# Deploy SSL infrastructure first
+echo "🔒 Deploying SSL infrastructure..."
+
+# (Both of these are pinned versions. When they can't be fetched, what is installed already does; the waits below stop the
+# deploy when there is nothing installed.)
+FETCH_FAILED="It couldn't be fetched or applied: going on with what is installed"
+
+# Install cert-manager with CRDs
+echo "📦 Installing cert-manager..."
+kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.13.2/cert-manager.yaml || print_warning "$FETCH_FAILED"
+print_status "Cert-manager applied"
+
+# Wait for cert-manager to be ready
+echo "⏳ Waiting for cert-manager to be ready..."
+kubectl wait --for=condition=available --timeout=300s deployment/cert-manager -n cert-manager
+kubectl wait --for=condition=available --timeout=300s deployment/cert-manager-webhook -n cert-manager
+kubectl wait --for=condition=available --timeout=300s deployment/cert-manager-cainjector -n cert-manager
+print_status "Cert-manager is ready"
+
+# Install nginx ingress controller
+echo "📦 Installing nginx ingress controller..."
+kubectl create namespace ingress-nginx --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.8.2/deploy/static/provider/cloud/deploy.yaml || print_warning "$FETCH_FAILED"
+print_status "Nginx ingress controller applied"
+
+# Wait for nginx ingress to be ready
+echo "⏳ Waiting for nginx ingress to be ready..."
+kubectl wait --namespace ingress-nginx \
+  --for=condition=ready pod \
+  --selector=app.kubernetes.io/component=controller \
+  --timeout=300s
+print_status "Nginx ingress controller is ready"
+
+# Now deploy cluster issuers (path fix)
+if [ -f "k3s/ssl/cluster-issuer.yaml" ]; then
+    echo "🔐 Applying Let's Encrypt cluster issuers..."
+    kubectl apply -f k3s/ssl/cluster-issuer.yaml
+    print_status "Let's Encrypt cluster issuers applied"
+else
+    print_warning "Cluster issuer manifest k3s/ssl/cluster-issuer.yaml not found; skipping (ensure issuers exist)"
+fi
+
+# ----------------------------------------------------------------------------
+# PART 2: THE SWITCH
+# ----------------------------------------------------------------------------
+
+# Asked once, and an answer that can't be had stops the deploy: "no connection" must never read as "no namespace, so nothing to
+# back up or to preserve".
+NAMESPACE_EXISTS=$(kubectl get namespace bacon8 --ignore-not-found -o name)
+
+if [ -n "$NAMESPACE_EXISTS" ]; then
     echo "🍑 Backin'dat sql up (if exists)"
     TIMESTAMP=$(date +%Y%m%d_%H%M%S)
     
@@ -179,7 +336,7 @@ fi
 echo "🧹 Cleaning up old deployment..."
 
 # Check if namespace exists and preserve PVCs if it does (unless --fresh flag is used)
-if kubectl get namespace bacon8 &> /dev/null; then
+if [ -n "$NAMESPACE_EXISTS" ]; then
     if [ "$FRESH_INSTALL" = false ]; then
         echo "💾 Preserving PVCs before namespace deletion..."
         
@@ -211,6 +368,25 @@ if kubectl get namespace bacon8 &> /dev/null; then
         rm -f "$BACKUP_DIR/postgres-pvc-backup.yaml"
     fi
 fi
+
+# The new image becomes bacon8:prod, the one before stays as bacon8:previous (to go back: docs/UPDATING.md §6). Only a version
+# that runs is worth keeping as that: after a deploy that never came up, bacon8:previous stays the last one that did.
+if [ "$NO_BUILD" = false ]; then
+    RUNNING_PODS=$(kubectl get deployment bacon8-web -n bacon8 --ignore-not-found -o jsonpath='{.status.availableReplicas}')
+    if [ "${RUNNING_PODS:-0}" -gt 0 ] || ! docker image inspect bacon8:previous > /dev/null 2>&1; then
+        docker tag bacon8:prod bacon8:previous 2>/dev/null || true
+    else
+        print_warning "The site wasn't running, so bacon8:previous stays the version it was"
+    fi
+    docker tag bacon8:next bacon8:prod
+    docker rmi bacon8:next > /dev/null || true   # only the name goes, the image stays as bacon8:prod
+    print_status "The new image is bacon8:prod now"
+fi
+
+# From here on the site is down
+SITE=down
+DOWN_SINCE=$SECONDS
+echo "⏬ Taking the site down ($(date +%H:%M:%S))"
 
 # Try to delete namespace, but continue even if it fails (e.g. EOF, doesn't exist, etc.)
 kubectl delete namespace bacon8 --ignore-not-found=true || echo "Namespace bacon8 doesn't exist or couldn't be deleted - continuing anyway"
@@ -280,87 +456,11 @@ if kubectl get pv bacon8-releases-local-pv &> /dev/null; then
         print_status "Bacon8 releases PV will be recreated"
     fi
 fi
-echo "🥓 Deploying Production"
-echo "======================================"
-
-# Pre-flight checks
-echo "🔍 Running pre-flight checks..."
-
-# Check if kubectl is available
-if ! command -v kubectl &> /dev/null; then
-    print_error "kubectl is not installed or not in PATH"
-    exit 1
-fi
-print_status "kubectl is available"
-
-# Note: Linting is handled by GitHub Actions CI
-# Docker build will catch any real compilation errors
-print_status "Skipping pre-deployment linting (handled by CI)"
-
-# Check if Docker is available
-if ! command -v docker &> /dev/null; then
-    print_error "Docker is not installed or not in PATH"
-    exit 1
-fi
-print_status "Docker is available"
-
-# Check if we can connect to Kubernetes cluster
-if ! kubectl cluster-info &> /dev/null; then
-    print_error "Cannot connect to Kubernetes cluster"
-    exit 1
-fi
-print_status "Kubernetes cluster is accessible"
 
 # Check if required namespaces exist or create them
 echo "📦 Setting up namespaces..."
 kubectl create namespace bacon8 --dry-run=client -o yaml | kubectl apply -f -
-kubectl create namespace ingress-nginx --dry-run=client -o yaml | kubectl apply -f -
 print_status "Namespaces ready"
-
-echo "🔨 Building production Docker image with BuildKit..."
-
-# what the last builds left behind, so this one reuses its space (each deploy used to make Docker's disk file on C: grow)
-bash scripts/docker-tidy.sh || true
-# the live image stays as bacon8:previous (to go back: docs/UPDATING.md §6)
-docker tag bacon8:prod bacon8:previous 2>/dev/null || true
-
-# Use multi-stage Dockerfile for faster builds
-docker build --no-cache -f Dockerfile.multistage -t "bacon8:prod" --progress=plain --build-arg "MIX_ENV=prod" .
-print_status "Production image built: bacon8:prod"
-
-# NOTE: game server images are NOT built here. A game plugin that runs its
-# own servers ships its own build pipeline (for example
-# plugins/<slug>/deploy-game.sh), and the two usually meet at an image name in
-# k3s/overlays/prod/configmap.yaml, which this script applies along with
-# everything else.
-
-# Deploy SSL infrastructure first
-echo "🔒 Deploying SSL infrastructure..."
-
-# Install cert-manager with CRDs
-echo "📦 Installing cert-manager..."
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.13.2/cert-manager.yaml
-print_status "Cert-manager with CRDs installed"
-
-# Wait for cert-manager to be ready
-echo "⏳ Waiting for cert-manager to be ready..."
-kubectl wait --for=condition=available --timeout=300s deployment/cert-manager -n cert-manager
-kubectl wait --for=condition=available --timeout=300s deployment/cert-manager-webhook -n cert-manager
-kubectl wait --for=condition=available --timeout=300s deployment/cert-manager-cainjector -n cert-manager
-print_status "Cert-manager is ready"
-
-# Install nginx ingress controller
-echo "📦 Installing nginx ingress controller..."
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.8.2/deploy/static/provider/cloud/deploy.yaml
-print_status "Nginx ingress controller installed"
-
-# Wait for nginx ingress to be ready
-echo "⏳ Waiting for nginx ingress to be ready..."
-kubectl wait --namespace ingress-nginx \
-  --for=condition=ready pod \
-  --selector=app.kubernetes.io/component=controller \
-  --timeout=300s
-print_status "Nginx ingress controller is ready"
 
 # Real visitor addresses through a Cloudflare Tunnel (k3s/cloudflared/README.md), once the owner has
 # made the tunnel's token secret. Without it, nothing here changes.
@@ -368,15 +468,6 @@ if kubectl get secret cloudflared-token -n bacon8 >/dev/null 2>&1; then
   kubectl apply -f k3s/cloudflared/cloudflared.yaml
   kubectl patch configmap ingress-nginx-controller -n ingress-nginx --type merge --patch-file k3s/cloudflared/ingress-nginx-real-ip.yaml
   print_status "Cloudflare Tunnel connectors and nginx's real-address settings applied"
-fi
-
-# Now deploy cluster issuers (path fix)
-if [ -f "k3s/ssl/cluster-issuer.yaml" ]; then
-    echo "🔐 Applying Let's Encrypt cluster issuers..."
-    kubectl apply -f k3s/ssl/cluster-issuer.yaml
-    print_status "Let's Encrypt cluster issuers applied"
-else
-    print_warning "Cluster issuer manifest k3s/ssl/cluster-issuer.yaml not found; skipping (ensure issuers exist)"
 fi
 
 # Restore certificates (Secrets + Cert CRs) BEFORE app deploy to avoid unnecessary re-issuance
@@ -578,6 +669,8 @@ echo "🔄 Restarting Bacon8 pods to pick up the new image..."
 kubectl rollout restart deployment/bacon8-web -n bacon8
 kubectl rollout status deployment/bacon8-web -n bacon8 --timeout=300s
 print_status "Bacon8 pods are running the freshly built image"
+SITE=up
+[ -z "$NAMESPACE_EXISTS" ] || print_status "The site was down for $(minutes $((SECONDS - DOWN_SINCE))) at the most"
 
 # Wait for deployment to be ready
 echo "⏳ Waiting for deployment to be ready..."
@@ -679,6 +772,7 @@ fi
 echo "🧹 Removing what the build left behind..."
 bash scripts/docker-tidy.sh || true
 
+print_status "Deploy finished in $(minutes $SECONDS)"
 
 cat << 'ASCIIART'
 ⢠⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀

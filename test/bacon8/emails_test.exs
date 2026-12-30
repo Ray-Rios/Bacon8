@@ -19,6 +19,18 @@ defmodule Bacon8.EmailsTest do
     end
   end
 
+  test "the letter to a new address has the code and nothing a person typed, for it may reach a stranger" do
+    mail = Emails.new_address_email("new@example.com", "246810")
+    assert mail.to == [{"", "new@example.com"}]
+    assert mail.subject =~ "new Bacon8 address"
+
+    for body <- [mail.html_body, mail.text_body] do
+      assert body =~ "246810"
+      assert body =~ "1 hour"
+      refute TelemetryHandler.without_keys(body) =~ "246810"
+    end
+  end
+
   test "somebody without a name is greeted all the same" do
     for mail <- [Emails.password_reset_email(%{@person | name: nil}, "u"), Emails.verification_email(%{@person | name: nil}, "1")],
         body <- [mail.html_body, mail.text_body],

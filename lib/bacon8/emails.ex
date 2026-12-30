@@ -36,6 +36,20 @@ defmodule Bacon8.Emails do
     |> text_body(verification_text_body(user, verification_code))
   end
 
+  @doc """
+  The code that makes `address` an account's (Bacon8.Accounts.EmailChange). It may reach a stranger, so nothing that a person
+  typed is in it, the account's name included.
+  """
+  def new_address_email(address, code) do
+    new()
+    |> to(address)
+    |> from({from_name(), from_email()})
+    |> put_reply_to()
+    |> subject("Confirm your new Bacon8 address")
+    |> html_body(new_address_html_body(code))
+    |> text_body(new_address_text_body(code))
+  end
+
   defp password_reset_html_body(user, reset_url) do
     """
     <!DOCTYPE html>
@@ -112,12 +126,33 @@ defmodule Bacon8.Emails do
   end
 
   defp verification_html_body(user, verification_code) do
+    code_html_body(
+      "Verify Your Account",
+      ~s(Welcome to Bacon<span class="rainbow-text">8</span>!),
+      ["Hi #{h(user.name || "there")},", "Welcome to Bacon8! Please verify your email address by entering this code:"],
+      verification_code,
+      ["This code expires in 24 hours.", "If you didn't create an account, please ignore this email."]
+    )
+  end
+
+  defp new_address_html_body(code) do
+    code_html_body(
+      "Confirm Your New Address",
+      ~s(Your new Bacon<span class="rainbow-text">8</span> address),
+      ["Hi there,", "Somebody asked to use this address for their Bacon8 account. If that was you, confirm it on your profile by entering this code:"],
+      code,
+      ["This code expires in 1 hour.", "If it wasn't you, please ignore this email: without the code, this address isn't used."]
+    )
+  end
+
+  # `title`, `heading` and the paragraphs are HTML already
+  defp code_html_body(title, heading, before, code, later) do
     """
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="utf-8">
-        <title>Verify Your Account</title>
+        <title>#{title}</title>
         <style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -140,14 +175,12 @@ defmodule Bacon8.Emails do
     <body>
         <div class="container">
             <div class="header">
-                <h1>Welcome to Bacon<span class="rainbow-text">8</span>!</h1>
+                <h1>#{heading}</h1>
             </div>
             <div class="content">
-                <p>Hi #{h(user.name || "there")},</p>
-                <p>Welcome to Bacon8! Please verify your email address by entering this code:</p>
-                <div class="code">#{h(verification_code)}</div>
-                <p>This code expires in 24 hours.</p>
-                <p>If you didn't create an account, please ignore this email.</p>
+                #{paragraphs(before)}
+                <div class="code">#{h(code)}</div>
+                #{paragraphs(later)}
                 <p>Thanks,<br>The Bacon8 Team</p>
             </div>
             <div class="footer">
@@ -156,6 +189,25 @@ defmodule Bacon8.Emails do
         </div>
     </body>
     </html>
+    """
+  end
+
+  defp paragraphs(lines), do: Enum.map_join(lines, "\n                ", &"<p>#{&1}</p>")
+
+  defp new_address_text_body(code) do
+    """
+    Hi there,
+
+    Somebody asked to use this address for their Bacon8 account. If that was you, confirm it on your profile by entering this code:
+
+    #{code}
+
+    This code expires in 1 hour.
+
+    If it wasn't you, please ignore this email: without the code, this address isn't used.
+
+    Thanks,
+    The Bacon8 Team
     """
   end
 

@@ -39,6 +39,25 @@ defmodule Bacon8.Email.Service do
   end
 
   @doc """
+  Sends the code that confirms a new address (Bacon8.Accounts.EmailChange), to that address, asynchronously.
+  """
+  def send_new_address_email(address, code) do
+    Task.Supervisor.start_child(Bacon8.EmailTaskSupervisor, fn ->
+      case address |> Emails.new_address_email(code) |> Mailer.deliver() do
+        {:ok, _metadata} ->
+          Logger.info("New address code sent successfully to #{address}")
+          :ok
+
+        {:error, reason} ->
+          Logger.error("Failed to send new address code to #{address}: #{inspect(reason)}")
+          :error
+      end
+    end)
+
+    {:ok, "New address code queued"}
+  end
+
+  @doc """
   Sends password reset email asynchronously.
   Returns immediately, email is sent in background.
   """

@@ -1,7 +1,7 @@
 defmodule Bacon8Web.ProfileLive do
   use Bacon8Web, :live_view
   alias Bacon8.Accounts
-
+  alias Bacon8.Accounts.EmailChange
 
   @doc false
   # Choosing a preset drops the custom tint. The custom colour outranks the theme everywhere
@@ -41,6 +41,7 @@ defmodule Bacon8Web.ProfileLive do
           user: current_user,
           form: to_form(changeset),
           password_form: to_form(password_changeset),
+          new_email_error: nil,
           show_success: false,
           active_tab: "profile",
           selected_background: current_user.background_preference || "galaxy",
@@ -134,19 +135,36 @@ defmodule Bacon8Web.ProfileLive do
   @impl true
   def handle_event("save", %{"user" => user_params}, socket) do
     # the form's own fields: an avatar's address or colour is only taken by the events below, which check it
-    case Accounts.update_user_profile(socket.assigns.user, Map.take(user_params, ~w(name email bio))) do
+    case Accounts.update_user_profile(socket.assigns.user, Map.take(user_params, ~w(name bio))) do
       {:ok, user} ->
-        {:noreply,
-         socket
-         |> assign(:user, user)
-         |> assign(:form, to_form(Accounts.change_user_profile(user, %{})))
-         |> assign(:show_success, true)
-         |> put_flash(:info, "Profile updated successfully!")}
+        {:noreply, socket |> assign(:show_success, true) |> show_account(user) |> change_address(user_params["email"])}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, form: to_form(changeset))}
     end
   end
+
+  # The new address, which waits for its code (Bacon8.Accounts.EmailChange)
+
+  @impl true
+  def handle_event("confirm_new_email", %{"code" => code}, socket) when is_binary(code) do
+    case EmailChange.confirm(socket.assigns.user, code) do
+      {:ok, user} -> {:noreply, socket |> show_account(user) |> put_flash(:info, "Your address is #{user.email} now.")}
+      {:error, message} -> {:noreply, assign(socket, new_email_error: message)}
+    end
+  end
+
+  @impl true
+  def handle_event("resend_new_email", _params, socket) do
+    case EmailChange.start(socket.assigns.user, socket.assigns.user.new_email) do
+      {:ok, user} -> {:noreply, socket |> show_account(user) |> put_flash(:info, "We mailed a new code to #{user.new_email}. The one before it no longer works.")}
+      {:error, message} -> {:noreply, assign(socket, new_email_error: message)}
+      :same -> {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("cancel_new_email", _params, socket), do: {:noreply, show_account(socket, EmailChange.cancel(socket.assigns.user))}
 
   @impl true
   def handle_event("resend_verification", _params, socket) do
@@ -335,6 +353,25 @@ defmodule Bacon8Web.ProfileLive do
          
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Failed to delete file")}
+    end
+  end
+
+  defp show_account(socket, user), do: assign(socket, user: user, form: to_form(Accounts.change_user_profile(user, %{})), new_email_error: nil)
+
+  # The profile form's address, after the rest of it was saved: another one than the account's gets a code to confirm it.
+  defp change_address(socket, address) do
+    user = socket.assigns.user
+
+    case if(address, do: EmailChange.start(user, address), else: :same) do
+      :same ->
+        put_flash(socket, :info, "Profile updated successfully!")
+
+      {:ok, user} ->
+        socket |> show_account(user) |> put_flash(:info, "Profile saved. To change your address, type in the code we mailed to #{user.new_email}.")
+
+      {:error, message} ->
+        form = user |> Accounts.change_user_profile(%{"email" => address}) |> Map.put(:errors, email: {message, []}) |> Map.put(:action, :validate) |> to_form()
+        socket |> assign(form: form) |> put_flash(:error, "Your address is still #{user.email}: the new one can't be used. The rest of your profile was saved.")
     end
   end
 
@@ -546,6 +583,8 @@ defmodule Bacon8Web.ProfileLive do
                       </button>
                     </div>
                   </.form>
+
+                  <.new_address user={@user} error={@new_email_error} />
 
                   <!-- Avatar Settings (outside form - auto-saves) -->
                   <div class="space-y-6 mt-6 pt-6 border-t border-gray-700">
@@ -957,6 +996,8 @@ defmodule Bacon8Web.ProfileLive do
                           <% end %>
                         </div>
                       </div>
+                      <p :if={!@user.new_email} class="text-gray-400 text-sm mt-3">To change it, type another one under Profile Settings. We mail a code to it, and it counts once you have typed that in.</p>
+                      <.new_address user={@user} error={@new_email_error} />
                     </div>
 
                     <div>
@@ -1083,6 +1124,28 @@ defmodule Bacon8Web.ProfileLive do
           </div>
         </div>
     </Bacon8Web.Components.PageContainer.page_container>
+    </div>
+    """
+  end
+
+  attr :user, :map, required: true
+  attr :error, :string, default: nil
+
+  defp new_address(assigns) do
+    ~H"""
+    <div :if={@user.new_email} id="new-email" class="border border-yellow-500 rounded-lg p-4 mt-6">
+      <p class="text-white font-medium mb-1">Confirm your new address</p>
+      <p class="text-gray-300 text-sm mb-3">
+        We mailed a six-digit code to <span class="text-white break-all">{@user.new_email}</span>. Type it in here within an hour. Until then your address stays <span class="text-white break-all">{@user.email}</span>.
+      </p>
+      <p :if={@error} role="alert" class="text-red-300 text-sm mb-3">{@error}</p>
+      <form id="new-email-code" phx-submit="confirm_new_email" class="flex flex-wrap gap-3">
+        <input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-label="Six-digit code"
+          class="px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors text-sm">Confirm</button>
+        <button type="button" phx-click="resend_new_email" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors text-sm">Send a new code</button>
+        <button type="button" phx-click="cancel_new_email" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors text-sm">Keep my old address</button>
+      </form>
     </div>
     """
   end

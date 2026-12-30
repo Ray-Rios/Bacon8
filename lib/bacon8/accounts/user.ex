@@ -57,6 +57,11 @@ defmodule Bacon8.Accounts.User do
     field :google_sub, :string, redact: true
     field :google_linked_at, :utc_datetime
     field :confirmed_email, :string
+    # An address that waits for the code mailed to it (Bacon8.Accounts.EmailChange); the code only as a hash
+    field :new_email, :string
+    field :new_email_code, :string, redact: true
+    field :new_email_sent_at, :utc_datetime
+    field :new_email_tries, :integer, default: 0
     field :registration_ip, :string
     field :last_login_ip, :string
     field :last_login_at, :utc_datetime
@@ -175,17 +180,22 @@ defmodule Bacon8.Accounts.User do
     end
   end
 
-  # Update profile (email/name/avatar)
+  # Update profile (name/bio/avatar). Never the address: a new one counts only once its code was typed in
+  # (Bacon8.Accounts.EmailChange).
 
   def profile_changeset(user, attrs) do
     user
-    |> cast(attrs, [:name, :email, :avatar_shape, :avatar_color, :avatar_opacity, :avatar_url, :bio])
-    |> validate_required([:name, :email])
-    |> validate_format(:email, ~r/@/)
+    |> cast(attrs, [:name, :avatar_shape, :avatar_color, :avatar_opacity, :avatar_url, :bio])
+    |> validate_required([:name])
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_length(:bio, max: 500)
     |> validate_look()
-    |> unique_constraint(:email)
+  end
+
+  @doc "Whether an address typed on the profile can be one. For checking and showing it, not for saving."
+  def new_email_changeset(user, attrs) do
+    changeset = user |> cast(attrs, [:email]) |> validate_required([:email])
+    if changeset.valid?, do: changeset |> update_change(:email, &String.trim/1) |> validate_email(), else: changeset
   end
 
   # Admin changeset: allow updating status and correct roles
