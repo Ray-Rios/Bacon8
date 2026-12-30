@@ -80,6 +80,7 @@ scripts/deploy-prod.sh --fresh   # DANGER: wipes the database volume and restore
 scripts/deploy-dev.sh            # the dev namespace
 scripts/new-prod-migrations.sh   # rebuild and run only the migrations job, then restart web
 scripts/sync-models-to-k8s.sh    # after changing priv/static/models (only when told to)
+scripts/sync-models-to-k8s.sh --extra   # lists the models only the live site still has; --remove-extra takes them away there, after a copy and a question
 ```
 
 `deploy-prod.sh` builds the image (as `bacon8:next`) before it deletes the namespace (the volumes survive), so a

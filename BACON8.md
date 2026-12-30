@@ -490,6 +490,9 @@ the server. Attachments are ready for it: `/uploads/...` refuses a chat attachme
     sh -c 'mix local.hex --force && mix local.rebar --force && mix deps.get && mix test'
   docker stop bacon8chk-pg && docker network rm bacon8chk
   ```
+
+  In a cloud session, without Docker's images: Erlang 28 from conda-forge, Elixir's zip from its GitHub releases, Postgres is there. Where `repo.hex.pm` isn't allowed, every library but one is on GitHub under its version's tag
+  (libcluster 3.5.0 isn't: 3.6.0 did): clone them, and in a copy of `mix.exs` name each with `path:` and `override: true`. About 15 minutes the first time, then six for the whole suite.
 - **Before committing:** `mix compile --warnings-as-errors` and the test suite, in Docker as above.
   There is no CI; nothing checks a push after the fact.
   `mix lint` runs format, credo, sobelow and dialyzer.

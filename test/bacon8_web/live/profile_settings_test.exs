@@ -28,6 +28,18 @@ defmodule Bacon8Web.ProfileSettingsTest do
       assert %{name: "Ada", bio: "Builds bridges"} = now(me)
     end
 
+    test "refuses a name somebody else has, or one too long, and says why", %{me: me, view: view} do
+      other = person("member")
+      html = render_submit(form(view, "form[phx-submit=save]", user: %{name: other.name, bio: "Builds bridges"}))
+      assert html =~ "This username is already taken."
+      assert render_submit(form(view, "form[phx-submit=save]", user: %{name: String.duplicate("a", 300)})) =~ "at most 100"
+      assert %{name: name, bio: bio} = now(me)
+      assert {name, bio} == {me.name, me.bio}
+
+      # the page is still there, and one's own name is no one else's
+      assert render_submit(form(view, "form[phx-submit=save]", user: %{name: me.name, bio: "Builds bridges"})) =~ "Profile updated successfully!"
+    end
+
     test "refuses an email address somebody else has, and says why", %{me: me, view: view} do
       other = person("member")
       html = render_submit(form(view, "form[phx-submit=save]", user: %{name: "Ada", email: other.email}))

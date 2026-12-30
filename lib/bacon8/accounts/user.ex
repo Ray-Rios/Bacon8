@@ -159,9 +159,16 @@ defmodule Bacon8.Accounts.User do
   # Name validation
   defp validate_name(changeset) do
     changeset
-    |> validate_length(:name, min: 2, max: 100)
     |> validate_format(:name, ~r/^[a-zA-Z0-9\-_\.]+$/, 
         message: "Name can only contain letters, numbers, hyphens, underscores, and periods (no spaces)")
+    |> validate_free_name()
+  end
+
+  # What every way of changing a name asks: a length the column holds, and a name nobody has. Without the second a taken
+  # one raised, and the page went down instead of saying so. Not which letters: names from before the sign-up's rule stay.
+  defp validate_free_name(changeset) do
+    changeset
+    |> validate_length(:name, min: 2, max: 100)
     |> unique_constraint(:name, 
         name: :users_name_unique_index,
         message: "This username is already taken. Please choose a different one.")
@@ -187,6 +194,7 @@ defmodule Bacon8.Accounts.User do
     user
     |> cast(attrs, [:name, :avatar_shape, :avatar_color, :avatar_opacity, :avatar_url, :bio])
     |> validate_required([:name])
+    |> validate_free_name()
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_length(:bio, max: 500)
     |> validate_look()
@@ -209,6 +217,7 @@ defmodule Bacon8.Accounts.User do
     |> validate_number(:avatar_opacity, greater_than_or_equal_to: 0, less_than_or_equal_to: 100)
     |> validate_inclusion(:background_preference, ["galaxy", "nebula", "starfield", "orbit", "aurora", "void", "gradient", "solid"])
     |> validate_look()
+    |> validate_free_name()
     |> unique_constraint(:email)
   end
 

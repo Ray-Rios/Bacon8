@@ -33,6 +33,7 @@ It writes every game's copy (`art/pipeline/README.md`).
   with `mix deps.update <names>`, then run the whole suite. Worth doing every month: the site is public.
 - **(owner)** First `scripts/sync-models-to-k8s.sh`, when `priv/static/models` changed: **the models before the site**. A new page asks for its new files at once, while the old page never asks for files it doesn't know, and the sync deletes nothing. The other way round,
   nobody had a weapon in hand until the sync was through (2026-12-30). A file that the old page reads in another form is the exception: give the new one a new name. It copies through the running site, so not during a deploy, nor beside a game's `deploy-game.sh`, which restarts the site.
+  What only the live site still has (models we stopped using): `--extra` lists it and changes nothing; `--remove-extra` lists it, brings a copy into `tmp`, asks, and removes it there. Never `World/Zones`, which Bacon World's server makes there. After a deploy that no longer uses them, not before one.
 - **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree while the old version keeps serving, backs up both databases, then
   takes the site down and brings the new one up, and clears what the build leaves in Docker (§7). The site is down for that second part only; the script says for how long.
   If it stops, its last lines say whether the site was touched and what to type:
