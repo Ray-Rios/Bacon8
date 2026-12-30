@@ -32,7 +32,7 @@ It writes every game's copy (`art/pipeline/README.md`).
 - **Libraries**: `mix hex.audit` (in the test container) and `npm audit` in `assets` list the ones with published security holes. Update
   with `mix deps.update <names>`, then run the whole suite. Worth doing every month: the site is public.
 - **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree, backs up both databases first, and clears
-  what the build leaves in Docker (§7).
+  what the build leaves in Docker (§7). Then open Bacon World signed in: its page is behind the sign-in, so an error there shows neither from outside nor in the tests (2026-12-29).
 - **(owner)** `scripts/sync-models-to-k8s.sh`: after `priv/static/models` changed.
 
 ## 3. Tears of Babylon (Godot 4.7.2)
@@ -45,7 +45,7 @@ It writes every game's copy (`art/pipeline/README.md`).
 
 - **(owner)** compiles, and releases with `./deploy-game.sh` in the plugin. Players download only what changed (RAYSSPACESIM.md §2).
 - After changing the launcher: `python scripts\launcher_check\launcher_check.py` in the plugin.
-- New art: `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed and no build running** (RAYSSPACESIM.md §7.1: it loads thousands of assets; the last step now runs one body at a time). An editor import is one
+- **New art goes in before the compile**, or the release goes out without it (RAYSSPACESIM.md, "Things that will bite you"): `tools\win\import_b8_headless.cmd` and its siblings, **the editor closed and no build running** (RAYSSPACESIM.md §7.1: it loads thousands of assets; the last step now runs one body at a time). An editor import is one
   body a session, and hair stalls 12-25 minutes while shaders compile: leave it alone.
 - Never start an import from a Slate tick callback, nor hold a UWorld in Python across a level load.
 

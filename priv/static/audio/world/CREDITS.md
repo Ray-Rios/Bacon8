@@ -213,3 +213,42 @@ Added 30 tracks to broaden exploration, night, lair, and boss encounters. The tr
 | boss_11 | Maw of the Cinder Drake | Boss |
 | boss_12 | Oathbreaker Titan (5/4 Boss) | Boss |
 | boss_13 | Twilight of the Immortals | Boss |
+
+## 2026-12-29: the farm animals (`art/pipeline/scripts/audio/build_animal_sounds.py`)
+
+`horse_*`, `cow_*`, `goat_*`, `sheep_*`, `duck_*`, `goose_*`, `peacock_*`: real animals, every recording CC0 (read on its own page). The cow's and one sheep's
+are the clips [ESC-50](https://github.com/karolpiczak/ESC-50) took from the recordings named here.
+
+| Recording | By | Used for |
+|---|---|---|
+| [Renill de cavall / Horse Neigh](https://freesound.org/s/826753/) | Salsero_classic | horse_* |
+| [Horse_Whinny.wav](https://freesound.org/s/149024/) | foxen10 | horse_* |
+| [G38-15-Perfect Horse Whinny.wav](https://freesound.org/s/437110/) | craigsmith | horse_* |
+| [G38-16-Four Horse Snorts.wav](https://freesound.org/s/437111/) | craigsmith | horse_* |
+| [Horse_neighing.wav](https://freesound.org/s/510903/) | Lydmakeren | horse_* |
+| [Cow mooing in south of France (Limousin)](https://freesound.org/s/163727/) | felix.blume | cow_* |
+| [Distressed Mother Cow and Calves.wav](https://freesound.org/s/194899/) | lolamadeus | cow_* |
+| [ANMLFarm_Kuh-Bulle-Agressiv 19](https://freesound.org/s/610801/) | JakobGille | cow_* |
+| [Goat bleating](https://freesound.org/s/842964/) | papimre | goat_* |
+| [Nigerian Dwarf Buck Goat](https://freesound.org/s/677220/) | satoristudios3 | goat_* |
+| [goat.mp3](https://freesound.org/s/683259/), [goat2.mp3](https://freesound.org/s/691476/) | saha213131 | goat_* |
+| [Ewe Shetland Sheep Baa](https://freesound.org/s/692900/) | satoristudios3 | sheep_* |
+| [Ewe baa](https://freesound.org/s/677221/) | satoristudios3 | sheep_* |
+| [Sheep bleat.wav](https://freesound.org/s/414342/) | mikewest | sheep_* |
+| [Sheep_in_field.aiff](https://freesound.org/s/200329/) | zwier | sheep_* |
+| [Mallard Duck Quack Flying Away.wav](https://freesound.org/s/456770/) | WavJunction.com | duck_* |
+| [quack](https://freesound.org/s/791152/) | Mari0411 | duck_* |
+| [Waterfowl - Various](https://freesound.org/s/843475/) | TheKingOfGeeks360 | duck_* |
+| [Waterfowl - White Chinese Goose; Hiss](https://freesound.org/s/844558/) | TheKingOfGeeks360 | goose_* |
+| [Goose 1.wav](https://freesound.org/s/474945/) | sarena6487528 | goose_* |
+| [Geese Honking](https://freesound.org/s/554039/) | Navadaux | goose_* |
+| [goose honk](https://freesound.org/s/805297/) | jahjahjahjah | goose_* |
+| [Goose Hiss Short.aiff](https://freesound.org/s/581157/) | ChunaawChika09 | goose_* |
+| [Bird, Peacock Call](https://freesound.org/s/688203/) | Kinoton | peacock_* |
+| [Peacock July 2022.mp3](https://freesound.org/s/646948/) | Lexana.uk | peacock_* |
+| [S29-22 Peacock calls.wav](https://freesound.org/s/675965/) | craigsmith | peacock_* |
+| [Peacock call](https://freesound.org/s/810711/) | richwise | peacock_* |
+| [Peacock scream](https://opengameart.org/content/peacock-scream) | popthebubbles4 (submitted by qubodup) | peacock_* |
+| [36 Bar Chimes Sweep Ascend Long Ring Out 01](https://freesound.org/s/874687/) | loganzsound | gold_* (the golden ram's shimmer) |
+| [Five Bar Chimes Samples.wav](https://freesound.org/s/495327/) | tosha73 | gold_* |
+| [MAGShim_Atonal Crystal Chime Transition.Short x20_EM](https://freesound.org/s/773403/) | newlocknew | gold_* |
