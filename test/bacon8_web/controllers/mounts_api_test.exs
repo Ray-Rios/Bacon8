@@ -26,7 +26,11 @@ defmodule Bacon8Web.MountsApiTest do
 
   test "the list, in order, with what a game needs to draw and to fight with; nothing owned at first", %{conn: conn, c: c} do
     body = json_response(get(conn, @url <> "/mounts?character_id=#{c.id}"), 200)
-    assert Enum.map(body["mounts"], & &1["id"]) == Enum.map(Mounts.all(), & &1.id)
+    assert Enum.map(body["mounts"], & &1["id"]) == Enum.map(Mounts.for_game("tears_of_babylon"), & &1.id)
+    # the farm animals are Bacon World's alone until this game's client can draw them
+    refute "horse" in Enum.map(body["mounts"], & &1["id"])
+    refute Map.has_key?(body["store"], "horse")
+    assert "horse" in Enum.map(Mounts.for_game("bacon_world"), & &1.id)
     drake = Enum.find(body["mounts"], &(&1["id"] == "ember_drake"))
     assert drake["model"] == "dragon" and drake["flies"] and drake["colors"]["scales"] =~ "#"
     assert %{"move" => "fire", "dmg" => _, "reach" => _, "arc" => _, "targets" => _, "dly" => _} = drake["attacks"]["right"]
@@ -44,13 +48,17 @@ defmodule Bacon8Web.MountsApiTest do
     assert %{"mount" => "frost_drake", "appearance" => %{"v" => 1}} = GamesRepo.get!(Games.GameCharacter, c.id).settings
 
     assert json_response(post(conn, @url <> "/characters/#{c.id}/mount", %{"mount" => "no_such"}), 403)
+    # one of Bacon World's animals, bought there, can't be ridden here yet, and isn't listed as owned
+    {:ok, _} = Entitlements.grant(user, %{kind: Mounts.kind(), key: "horse", source_type: "admin"})
+    assert json_response(post(conn, @url <> "/characters/#{c.id}/mount", %{"mount" => "horse"}), 403)["message"] =~ "in this game"
+    assert json_response(get(conn, @url <> "/mounts?character_id=#{c.id}"), 200)["owned"] == ["frost_drake"]
     assert json_response(post(conn, @url <> "/characters/#{c.id}/mount", %{}), 422)
   end
 
   test "not another's character; an admin rides them all", %{c: c} do
     assert json_response(get(as(verified()), @url <> "/mounts?character_id=#{c.id}"), 404)
     assert json_response(post(as(verified()), @url <> "/characters/#{c.id}/mount", %{"mount" => "ember_drake"}), 404)
-    assert length(json_response(get(as(person("admin")), @url <> "/mounts"), 200)["owned"]) == length(Mounts.all())
+    assert length(json_response(get(as(person("admin")), @url <> "/mounts"), 200)["owned"]) == length(Mounts.for_game("tears_of_babylon"))
     assert json_response(get(build_conn(), @url <> "/mounts"), 401)
   end
 end

@@ -2,7 +2,8 @@ defmodule Bacon8Web.Api.MountsController do
   @moduledoc """
   The mounts (`Bacon8.Mounts`) for the games outside the browser. `/api/games/:game_slug`
 
-    * `GET /mounts` (`character_id` optional) - `{mounts, owned, chosen, store}`: every mount in the stables' order, the ids
+    * `GET /mounts` (`character_id` optional) - `{mounts, owned, chosen, store}`: the mounts this game can
+      draw (`Mounts.for_game/1`) in the stables' order, the ids
       the player may ride, the one that character chose (or null) and each one's page in the Bacon Store.
     * `POST /characters/:id/mount` `{mount}` - that character rides this one from now on: `{chosen}`. 403 for one that isn't
       the player's.
@@ -19,7 +20,7 @@ defmodule Bacon8Web.Api.MountsController do
     with {:ok, game} <- fetch_game(slug),
          {:ok, user} <- resolve_user(conn, params),
          {:ok, character} <- character(game, user, params["character_id"]) do
-      json(conn, Map.put(Mounts.json(user, character), :success, true))
+      json(conn, Map.put(Mounts.json(user, character, slug), :success, true))
     else
       {:error, status, message} -> error_response(conn, status, message)
     end
@@ -30,6 +31,7 @@ defmodule Bacon8Web.Api.MountsController do
          {:ok, user} <- resolve_user(conn, params),
          {:ok, %{} = character} <- character(game, user, id),
          true <- Mounts.owns?(user, mount) || {:error, 403, "That mount isn't yours."},
+         true <- mount in Enum.map(Mounts.for_game(slug), & &1.id) || {:error, 403, "That mount can't be ridden in this game yet."},
          {:ok, _} <- Games.update_character(character, %{"settings" => Map.put(character.settings || %{}, "mount", mount)}) do
       json(conn, %{success: true, chosen: mount})
     else

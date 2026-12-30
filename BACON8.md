@@ -194,6 +194,8 @@ context functions, which always scope by the authenticated user id.
   `authenticate_user_secure/3` then answers `{:two_factor, user}`, which signs nobody in; `finish_two_factor/3` does, with
   the authenticator app's code or a backup code. The API answers 401 with `error_code: "two_factor_required"` until the
   login carries `code`. An admin turns it off for someone locked out (`/admin/user-management`).
+- **A new mail address** (`Bacon8.Accounts.EmailChange`) counts only once the person has typed in the code mailed to it. Until then it
+  waits in `users.new_email` and the account keeps the one it has. `User.profile_changeset/2` doesn't take an address: no other way round it.
 - **Sign in with Google** (`Bacon8.Accounts.Google`), off until its two keys are set: known by Google's own id, linked to the account that confirmed the same address, two-factor asked for as
   well. Whose account it is, and what the owner has to set up: `docs/google-sign-in.md`.
 - **Wrong passwords** are throttled per address and account (`Bacon8.Accounts.RateLimit`); no account is

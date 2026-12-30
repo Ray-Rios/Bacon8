@@ -694,6 +694,7 @@ if [ -d "$BACKUP_DIR" ] && ls "$BACKUP_DIR"/db_backup_*.sql 1> /dev/null 2>&1; t
             
             # Scale down Bacon8 pods to disconnect from database
             echo "📉 Scaling down Bacon8 pods to release database connections..."
+            SITE=down
             kubectl scale deployment bacon8-web --replicas=0 -n bacon8
             kubectl wait --for=delete pod -l app=bacon8-web -n bacon8 --timeout=120s
             
@@ -723,10 +724,18 @@ if [ -d "$BACKUP_DIR" ] && ls "$BACKUP_DIR"/db_backup_*.sql 1> /dev/null 2>&1; t
                 print_warning "No games_backup_*.sql found - the games database starts empty"
             fi
             
+            # The backup is from before this deploy, so it lacks the migrations that are new in it, and the pods wait for those.
+            # db-init ran on the empty database: once more, on the restored one.
+            echo "🔄 Migrating the restored databases..."
+            kubectl delete job db-init -n bacon8 --ignore-not-found
+            kubectl apply --server-side=true --force-conflicts -k k3s/overlays/prod/
+            kubectl wait --for=condition=complete --timeout=600s job/db-init -n bacon8
+
             # Scale Bacon8 pods back up
             echo "📈 Scaling Bacon8 pods back up..."
             kubectl scale deployment bacon8-web --replicas=2 -n bacon8
             kubectl wait --for=condition=available --timeout=300s deployment/bacon8-web -n bacon8
+            SITE=up
         else
             print_status "Database already has data ($USER_COUNT users), skipping import to preserve existing data"
         fi

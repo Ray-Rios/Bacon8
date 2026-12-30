@@ -28,8 +28,8 @@ The owner's wish: "If an account already is associated with a user's google emai
 
 The last line covers two cases:
 
-- **The address on the profile was never confirmed.** The profile page lets a person type another address and doesn't ask them to confirm it. Without this rule somebody could type your address there and wait for you to sign in with Google, into an account
-  whose password they know. `users.confirmed_email` keeps the address that was last confirmed by mail; the migration fills it with the present address of every confirmed account.
+- **The address on the profile was never confirmed.** Until 2026-12-30 the profile page let a person type another address without confirming it, so an account from before may have one. Without this rule somebody could have typed your address there and waited for you to sign in with Google, into an account
+  whose password they know. Since then a new address counts only once the code mailed to it was typed in (`Bacon8.Accounts.EmailChange`), and is confirmed with that. `users.confirmed_email` keeps the address that was last confirmed by mail; the migration fills it with the present address of every confirmed account.
 - **Google doesn't host the address.** A Google account can be made on any address and outlive it. Google says it vouches for the owner only at `@gmail.com` and for a company's Workspace (`hd` in its answer).
 
 On the profile, under Security, a Google account can be linked and unlinked. Both ask for the password.

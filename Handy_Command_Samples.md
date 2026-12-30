@@ -74,15 +74,16 @@ Games-platform migrations live in a second repo: `mix ecto.migrate -r Bacon8.Gam
 
 ```bash
 git status                       # the deploy builds from the WORKING TREE: no one else's half-finished work
-scripts/deploy-prod.sh           # backs up both databases, redis and certificates, rebuilds, redeploys, runs migrations
+scripts/deploy-prod.sh           # builds, then backs up both databases, redis and certificates, redeploys, runs migrations
+scripts/deploy-prod.sh --no-build  # the same with the bacon8:prod image that is there: after a deploy that stopped half way
 scripts/deploy-prod.sh --fresh   # DANGER: wipes the database volume and restores the newest backup
 scripts/deploy-dev.sh            # the dev namespace
 scripts/new-prod-migrations.sh   # rebuild and run only the migrations job, then restart web
 scripts/sync-models-to-k8s.sh    # after changing priv/static/models (only when told to)
 ```
 
-`deploy-prod.sh` deletes the namespace before it builds the image (the volumes survive), so a failing
-build means downtime. Compile first, and check the Dockerfile's `COPY` lines if you removed or moved files.
+`deploy-prod.sh` builds the image (as `bacon8:next`) before it deletes the namespace (the volumes survive), so a
+failing build leaves the old site running. The site is down from the deletion until the new pod is ready.
 
 ### Look at it
 
@@ -137,7 +138,8 @@ redeploy. To roll one back: `Bacon8.Release.rollback(Bacon8.Repo, <version>)` th
 ### Back out a bad deploy
 
 The image is built locally as `bacon8:prod`, so `kubectl rollout undo` brings back nothing different.
-Check out the last good commit and run `scripts/deploy-prod.sh` again. If the data is damaged, restore:
+The version before is still there: `docker tag bacon8:previous bacon8:prod`, then `scripts/deploy-prod.sh --no-build`
+(or only restart the pods: `docs/UPDATING.md` §6). Further back: check out the last good commit and run `scripts/deploy-prod.sh` again. If the data is damaged, restore:
 `scripts/postgres-ops.sh restore` (pick a dump). Every deploy writes one to `backups/` first.
 
 ### Redis, plugins, the game

@@ -33,8 +33,13 @@ It writes every game's copy (`art/pipeline/README.md`).
   with `mix deps.update <names>`, then run the whole suite. Worth doing every month: the site is public.
 - **(owner)** First `scripts/sync-models-to-k8s.sh`, when `priv/static/models` changed: **the models before the site**. A new page asks for its new files at once, while the old page never asks for files it doesn't know, and the sync deletes nothing. The other way round,
   nobody had a weapon in hand until the sync was through (2026-12-30). A file that the old page reads in another form is the exception: give the new one a new name. It copies through the running site, so not during a deploy, nor beside a game's `deploy-game.sh`, which restarts the site.
-- **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree, backs up both databases first, and clears
-  what the build leaves in Docker (§7). The site is down from its start until the new one is up. Then open Bacon World signed in: its page is behind the sign-in, so an error there shows neither from outside nor in the tests (2026-12-29).
+- **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree while the old version keeps serving, backs up both databases, then
+  takes the site down and brings the new one up, and clears what the build leaves in Docker (§7). The site is down for that second part only; the script says for how long.
+  If it stops, its last lines say whether the site was touched and what to type:
+  - stopped before the takedown (the build, the checks, a backup): nothing has changed, mend it and run it again;
+  - stopped after it: `scripts/deploy-prod.sh --no-build` tries again with the image that was built. Back to the version before: `docker tag bacon8:previous bacon8:prod`, then the same command.
+
+  Not beside a game's `deploy-game.sh`, and nobody else writing into the tree during the build. Then open Bacon World signed in: its page is behind the sign-in, so an error there shows neither from outside nor in the tests (2026-12-29).
 
 ## 3. Tears of Babylon (Godot 4.7.2)
 
@@ -87,7 +92,7 @@ One previous release besides the live one: the hub's image (`bacon8:previous`), 
 Tears of Babylon and RaysSpaceSim (`KEEP_OTHERS` in each `deploy-game.sh`). Rolling back:
 
 - The hub: `docker tag bacon8:previous bacon8:prod`, then `kubectl -n bacon8 rollout restart deployment/bacon8-web`. Only when the
-  release brought no database migration.
+  release brought no database migration, or one that only adds columns. `bacon8:previous` is the last version that was running: a deploy that never came up doesn't replace it.
 - RaysSpaceSim's server: `./deploy-game.sh --set <tag>`.
 - Tears of Babylon's: the previous tag in `TOB_ZONE_IMAGE` in the hub's prod configmap, then restart the hub.
 - A client: "Make live" on the release in admin.
