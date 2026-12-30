@@ -40,8 +40,8 @@ defmodule Bacon8.Mounts do
   }
 
   # The farm animals strike as their monsters do (left) and have the monsters' big move (right; tools/content_animals in
-  # Bacon World). Reach is from the rider, who sits over the middle: a horse's hooves are 1.5 m ahead of that. They hit a
-  # little less than a drake, and none flies.
+  # Bacon World). Reach is from the rider, who sits over the middle: a horse's hooves are 1.5 m ahead of that. None
+  # flies, or strikes as far as a drake's fire.
   @horse_attacks %{
     "left" => %{move: "hoof", name: "Hoof Strike", dmg: 13, dly: 20, reach: 3.2, arc: 90, targets: 2},
     "right" => %{move: "stampede", name: "Stampede", dmg: 15, dly: 50, reach: 7.0, arc: 70, targets: 5}
