@@ -31,9 +31,10 @@ It writes every game's copy (`art/pipeline/README.md`).
   Bacon World's browser checks: `tools\win\checks.cmd`; its TypeScript tests: `tools\win\cc_js.cmd`.
 - **Libraries**: `mix hex.audit` (in the test container) and `npm audit` in `assets` list the ones with published security holes. Update
   with `mix deps.update <names>`, then run the whole suite. Worth doing every month: the site is public.
+- **(owner)** First `scripts/sync-models-to-k8s.sh`, when `priv/static/models` changed: **the models before the site**. A new page asks for its new files at once, while the old page never asks for files it doesn't know, and the sync deletes nothing. The other way round,
+  nobody had a weapon in hand until the sync was through (2026-12-30). A file that the old page reads in another form is the exception: give the new one a new name. It copies through the running site, so not during a deploy, nor beside a game's `deploy-game.sh`, which restarts the site.
 - **(owner)** `scripts/deploy-prod.sh`: builds the hub and Bacon World from the working tree, backs up both databases first, and clears
-  what the build leaves in Docker (§7). Then open Bacon World signed in: its page is behind the sign-in, so an error there shows neither from outside nor in the tests (2026-12-29).
-- **(owner)** `scripts/sync-models-to-k8s.sh`: after `priv/static/models` changed.
+  what the build leaves in Docker (§7). The site is down from its start until the new one is up. Then open Bacon World signed in: its page is behind the sign-in, so an error there shows neither from outside nor in the tests (2026-12-29).
 
 ## 3. Tears of Babylon (Godot 4.7.2)
 
