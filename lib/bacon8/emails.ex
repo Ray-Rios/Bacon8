@@ -50,6 +50,36 @@ defmodule Bacon8.Emails do
     |> text_body(new_address_text_body(code))
   end
 
+  @doc """
+  Tells the address an account had (`old`) that it is another now (Bacon8.Accounts.EmailChange). Of the new one it shows as much as
+  its owner knows it by: this letter may be read by whoever has the old mailbox today.
+  """
+  def address_changed_email(old, new) do
+    new()
+    |> to(old)
+    |> from({from_name(), from_email()})
+    |> put_reply_to()
+    |> subject("Your Bacon8 address was changed")
+    |> text_body("""
+    Hi there,
+
+    The address of your Bacon8 account was changed from this one to #{veiled(new)}. Signing in and our mail use the new one from now on.
+
+    If that was you, there is nothing to do.
+
+    If it wasn't, somebody has your password: answer this letter at once, or write to support@bacon8.net from this address, and we will help you get your account back.
+
+    Thanks,
+    The Bacon8 Team
+    """)
+  end
+
+  # a***@example.com
+  defp veiled(address) do
+    [name, domain] = String.split(address, "@", parts: 2)
+    String.first(name) <> "***@" <> domain
+  end
+
   defp password_reset_html_body(user, reset_url) do
     """
     <!DOCTYPE html>

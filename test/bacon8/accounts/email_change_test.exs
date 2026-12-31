@@ -29,13 +29,39 @@ defmodule Bacon8.Accounts.EmailChangeTest do
     assert {:error, :invalid_credentials} = Accounts.authenticate_user_secure(new, @password)
     refute waiting.new_email_code =~ code
 
-    assert {:ok, changed} = EmailChange.confirm(waiting, " #{String.slice(code, 0, 3)} #{String.slice(code, 3, 3)}")
+    assert {:ok, changed} = EmailChange.confirm(waiting, " #{String.slice(code, 0, 3)} #{String.slice(code, 3, 3)}", @password)
     assert %{email: ^new, confirmed_email: ^new, new_email: nil, new_email_code: nil, new_email_sent_at: nil, new_email_tries: 0} = changed
     assert changed.session_version == me.session_version
     assert {:ok, _} = Accounts.authenticate_user_secure(new, @password)
     assert {:error, :invalid_credentials} = Accounts.authenticate_user_secure(me.email, @password)
     # used up
-    assert {:error, "No new address is waiting" <> _} = EmailChange.confirm(changed, code)
+    assert {:error, "No new address is waiting" <> _} = EmailChange.confirm(changed, code, @password)
+  end
+
+  test "the code alone isn't enough: the password too, and a wrong one is a try", %{me: me, new: new} do
+    {:ok, me} = EmailChange.start(me, new)
+    code = code_from_letter(new)
+    assert {:error, "That isn't your password. Tries left: 4."} = EmailChange.confirm(me, code, "")
+    for left <- 3..1//-1, do: assert(EmailChange.confirm(me, code, "guess #{left}") == {:error, "That isn't your password. Tries left: #{left}."})
+    assert {:error, "That isn't your password, and it was the last try. Send a new code."} = EmailChange.confirm(me, code, "guess")
+    assert {:error, "Too many wrong codes" <> _} = EmailChange.confirm(me, code, @password)
+    assert now(me).email == me.email
+    # somebody who signs in with Google has a password nobody knows, until they choose one by mail
+    {:ok, waiting} = EmailChange.start(now(me), "g" <> new)
+    code = code_from_letter("g" <> new)
+    waiting = Repo.update!(change(waiting, password_hash: Pbkdf2.hash_pwd_salt("nobody knows this"), google_sub: "sub-9"))
+    assert {:error, "That isn't your password" <> _} = EmailChange.confirm(waiting, code, @password)
+  end
+
+  test "the old address is told once it is done, not before", %{me: me, new: new} do
+    {:ok, me} = EmailChange.start(me, new)
+    code = code_from_letter(new)
+    refute_receive {:email, _}, 100
+    {:ok, _} = EmailChange.confirm(me, code, @password)
+    old = me.email
+    assert_receive {:email, %{to: [{_, ^old}], text_body: text}}, 2_000
+    assert text =~ "n***@example.com"
+    refute text =~ new
   end
 
   test "no other way of saving a profile changes the address", %{me: me, new: new} do
@@ -47,40 +73,40 @@ defmodule Bacon8.Accounts.EmailChangeTest do
   test "five tries, however they are sent, then a new code is needed", %{me: me, new: new} do
     {:ok, me} = EmailChange.start(me, new)
     code = code_from_letter(new)
-    assert {:error, "That isn't the code. Tries left: 4."} = EmailChange.confirm(me, other_than(code))
-    assert {:error, _} = EmailChange.confirm(me, "")
+    assert {:error, "That isn't the code. Tries left: 4."} = EmailChange.confirm(me, other_than(code), @password)
+    assert {:error, _} = EmailChange.confirm(me, "", @password)
 
-    answers = 1..8 |> Enum.map(fn _ -> Task.async(fn -> EmailChange.confirm(me, other_than(code)) end) end) |> Task.await_many()
+    answers = 1..8 |> Enum.map(fn _ -> Task.async(fn -> EmailChange.confirm(me, other_than(code), @password) end) end) |> Task.await_many()
     assert Enum.count(answers, &match?({:error, "That isn't the code" <> _}, &1)) == 3
-    assert {:error, "Too many wrong codes" <> _} = EmailChange.confirm(me, code)
+    assert {:error, "Too many wrong codes" <> _} = EmailChange.confirm(me, code, @password)
     assert now(me).email == me.email
 
     {:ok, me} = EmailChange.start(me, new)
     fresh = code_from_letter(new)
-    if fresh != code, do: assert({:error, _} = EmailChange.confirm(me, code))
-    assert {:ok, %{email: ^new}} = EmailChange.confirm(me, fresh)
+    if fresh != code, do: assert({:error, _} = EmailChange.confirm(me, code, @password))
+    assert {:ok, %{email: ^new}} = EmailChange.confirm(me, fresh, @password)
   end
 
   test "a code is good for an hour", %{me: me, new: new} do
     {:ok, me} = EmailChange.start(me, new)
     code = code_from_letter(new)
-    assert {:error, "That code is more than an hour old" <> _} = me |> older(61) |> EmailChange.confirm(code)
-    assert {:ok, _} = me |> now() |> older(58) |> EmailChange.confirm(code)
+    assert {:error, "That code is more than an hour old" <> _} = me |> older(61) |> EmailChange.confirm(code, @password)
+    assert {:ok, _} = me |> now() |> older(58) |> EmailChange.confirm(code, @password)
   end
 
   test "a code is for one account and one address", %{me: me, new: new} do
-    someone = verified(%{})
+    someone = verified(password_hash: Pbkdf2.hash_pwd_salt(@password))
     {:ok, me} = EmailChange.start(me, new)
     code = code_from_letter(new)
     {:ok, someone} = EmailChange.start(someone, new)
     theirs = code_from_letter(new)
-    if theirs != code, do: assert({:error, _} = EmailChange.confirm(someone, code))
+    if theirs != code, do: assert({:error, _} = EmailChange.confirm(someone, code, @password))
 
     # another address in place of the first: the first one's code is worth nothing
     {:ok, me} = EmailChange.start(me, "x" <> new)
     second = code_from_letter("x" <> new)
-    if second != code, do: assert({:error, _} = EmailChange.confirm(me, code))
-    assert {:ok, %{email: "xnew" <> _}} = EmailChange.confirm(me, second)
+    if second != code, do: assert({:error, _} = EmailChange.confirm(me, code, @password))
+    assert {:ok, %{email: "xnew" <> _}} = EmailChange.confirm(me, second, @password)
   end
 
   test "an address somebody has is refused, before the letter and after it", %{me: me, new: new} do
@@ -89,13 +115,13 @@ defmodule Bacon8.Accounts.EmailChangeTest do
     refute_receive {:email, _}, 100
 
     # two wait for one address: the first to type its code in has it
-    someone = verified(%{})
+    someone = verified(password_hash: Pbkdf2.hash_pwd_salt(@password))
     {:ok, me} = EmailChange.start(me, new)
     mine = code_from_letter(new)
     {:ok, someone} = EmailChange.start(someone, new)
     theirs = code_from_letter(new)
-    assert {:ok, %{email: ^new}} = EmailChange.confirm(someone, theirs)
-    assert {:error, "Another account has this address now."} = EmailChange.confirm(me, mine)
+    assert {:ok, %{email: ^new}} = EmailChange.confirm(someone, theirs, @password)
+    assert {:error, "Another account has this address now."} = EmailChange.confirm(me, mine, @password)
     assert now(me).email == me.email
   end
 
@@ -124,14 +150,14 @@ defmodule Bacon8.Accounts.EmailChangeTest do
     code = code_from_letter(new)
     assert %{new_email: nil, new_email_code: nil} = cancelled = EmailChange.cancel(waiting)
     assert cancelled.email == me.email
-    assert {:error, _} = EmailChange.confirm(waiting, code)
+    assert {:error, _} = EmailChange.confirm(waiting, code, @password)
   end
 
   test "a reset link in the old mailbox stops working", %{me: me, new: new} do
     me = Repo.update!(User.password_reset_changeset(me, %{password_reset_token: "in-the-old-mailbox"}))
     {:ok, me} = EmailChange.start(me, new)
     assert Accounts.get_user_by_reset_token("in-the-old-mailbox")
-    {:ok, _} = EmailChange.confirm(me, code_from_letter(new))
+    {:ok, _} = EmailChange.confirm(me, code_from_letter(new), @password)
     refute Accounts.get_user_by_reset_token("in-the-old-mailbox")
   end
 
@@ -140,7 +166,7 @@ defmodule Bacon8.Accounts.EmailChangeTest do
     who = %{sub: "sub-1", email: gmail, name: "S", trusted: true}
     {:ok, me} = EmailChange.start(me, gmail)
     assert Google.account(who) == :new
-    {:ok, me} = EmailChange.confirm(me, code_from_letter(gmail))
+    {:ok, me} = EmailChange.confirm(me, code_from_letter(gmail), @password)
     assert {:link, %{id: id}} = Google.account(who)
     assert id == me.id
   end
@@ -149,7 +175,7 @@ defmodule Bacon8.Accounts.EmailChangeTest do
     before = verified(email: "typed#{System.unique_integer([:positive])}@example.com", confirmed_email: "first@example.com", password_hash: Pbkdf2.hash_pwd_salt(@password))
     assert {:ok, _} = Accounts.authenticate_user_secure(before.email, @password)
     {:ok, before} = EmailChange.start(before, new)
-    assert {:ok, %{email: ^new, confirmed_email: ^new}} = EmailChange.confirm(before, code_from_letter(new))
+    assert {:ok, %{email: ^new, confirmed_email: ^new}} = EmailChange.confirm(before, code_from_letter(new), @password)
   end
 
   test "nothing of it is left on a deleted account that is kept for its purchases", %{me: me, new: new} do

@@ -32,7 +32,7 @@ No secrets here (the test database's `POSTGRES_PASSWORD=postgres` is a throwaway
 | `rss_compile.cmd`, `rss_build_compile.cmd` | per-file C++ compile checks (`-SingleFile`, editor can stay open) | `rss_compile.log`, `rss_build_compile.log` |
 | `rss_rebuild.bat` | rebuilds after the editor closes, then reopens it (stashes source on failure) | `rss_build.log` |
 | `import_b8_headless.cmd` | RaysSpaceSim: garments, covers, materials and empty material slots, **the editor closed** | `import_b8_headless.log` |
-| `import_body_headless.cmd <Body>`, `import_hair_headless.cmd <Body> ["<styles>"]` | RaysSpaceSim: a body (before its garments), or hair styles, **the editor closed** | the same name, `.log` |
+| `import_body_headless.cmd <Body>`, `import_hair_headless.cmd` | RaysSpaceSim: a body (before its garments), or hair, **the editor closed**. Hair with nothing after it: of every body the styles in the game whose file is newer than there, the usual way after an art build. `<Body> ["<styles>"]`: that body, all styles or those the regular expression names | the same name, `.log` |
 | `merge_skeletons_headless.cmd` | RaysSpaceSim: saves each body's skeleton with every bone its garments and hair need; after any body or hair import, the editor closed | `merge_skeletons.log` |
 | `b8_cpu_access.cmd [<Body> ...]` | RaysSpaceSim: CPU access on every body and garment (or the bodies named), the editor closed; one process a body, about 3 GB of memory; ends `EXIT 0`, or names the body that didn't finish | `b8_cpu_access.log` |
 | `b8_preview.cmd <scene> <body> <garments>` | RaysSpaceSim: a dressed figure on a floor, pictures, quit (its header has the arguments) | see its header |

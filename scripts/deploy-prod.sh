@@ -388,6 +388,10 @@ SITE=down
 DOWN_SINCE=$SECONDS
 echo "⏬ Taking the site down ($(date +%H:%M:%S))"
 
+# The Cloudflare Tunnel's token (k3s/cloudflared/README.md) is made by hand and is in no file: it is carried over the namespace's
+# end in this variable. Without a tunnel there is none, and nothing happens.
+TUNNEL_TOKEN=$(kubectl get secret cloudflared-token -n bacon8 -o jsonpath='{.data.token}' 2>/dev/null || true)
+
 # Try to delete namespace, but continue even if it fails (e.g. EOF, doesn't exist, etc.)
 kubectl delete namespace bacon8 --ignore-not-found=true || echo "Namespace bacon8 doesn't exist or couldn't be deleted - continuing anyway"
 
@@ -461,6 +465,12 @@ fi
 echo "📦 Setting up namespaces..."
 kubectl create namespace bacon8 --dry-run=client -o yaml | kubectl apply -f -
 print_status "Namespaces ready"
+
+if [ -n "$TUNNEL_TOKEN" ]; then
+  printf '{"apiVersion":"v1","kind":"Secret","metadata":{"name":"cloudflared-token","namespace":"bacon8"},"type":"Opaque","data":{"token":"%s"}}' "$TUNNEL_TOKEN" \
+    | kubectl apply -f - > /dev/null || print_warning "The Cloudflare Tunnel's token didn't come back: make the secret again (k3s/cloudflared/README.md, step 2)"
+fi
+unset TUNNEL_TOKEN
 
 # Real visitor addresses through a Cloudflare Tunnel (k3s/cloudflared/README.md), once the owner has
 # made the tunnel's token secret. Without it, nothing here changes.

@@ -1,12 +1,16 @@
 defmodule Bacon8.Accounts.EmailChange do
   @moduledoc """
-  A new address for an account. It counts only once the person has typed in the code mailed to it.
+  A new address for an account. It counts only once the person has typed in the code mailed to it, and their password with it:
+  the code proves the mailbox, the password that it is their account and not only their unlocked computer. The old address gets a
+  letter that says so.
 
   Until then it waits in `users.new_email`, and the account keeps the address it has, for signing in and for its mail. A waiting
   address is nobody's: two accounts may wait for the same one, and the first to type in its code has it.
 
-    * The code is six random digits, good for an hour and five tries. Only a keyed hash of it is kept, bound to the account and
-      the address.
+    * The code is six random digits, good for an hour and five tries, a wrong password being one of them. Only a keyed hash of
+      it is kept, bound to the account and the address.
+    * Somebody who signs in with Google and never chose a password gets one by "Forgot password" first. That letter goes to the
+      old address, which proves as much.
     * Three codes an hour for an account, and three an hour to an address, so that nobody can be pestered with our letter.
 
   This is the only way a person changes their address: `Bacon8.Accounts.User.profile_changeset/2` doesn't take one.
@@ -38,8 +42,8 @@ defmodule Bacon8.Accounts.EmailChange do
     end
   end
 
-  @doc "Makes the waiting address the account's, if `code` is the one mailed to it. `{:ok, user}` or `{:error, message}`."
-  def confirm(%User{id: id}, code) when is_binary(code) do
+  @doc "Makes the waiting address the account's, if `code` is the one mailed to it and `password` the account's. `{:ok, user}` or `{:error, message}`."
+  def confirm(%User{id: id}, code, password) when is_binary(code) and is_binary(password) do
     # The try is counted before the code is looked at, in one update, so guesses sent side by side can't share one.
     {counted, _} =
       from(u in User,
@@ -51,7 +55,8 @@ defmodule Bacon8.Accounts.EmailChange do
 
     cond do
       counted == 0 -> {:error, why_not(user)}
-      not right?(user, code) -> {:error, wrong(user)}
+      not right?(user, code) -> {:error, wrong(user, "That isn't the code")}
+      not User.valid_password?(user, password) -> {:error, wrong(user, "That isn't your password")}
       taken?(user.new_email, user) -> {:error, taken_meanwhile()}
       true -> take(user)
     end
@@ -83,9 +88,10 @@ defmodule Bacon8.Accounts.EmailChange do
     |> Ecto.Changeset.unique_constraint(:email)
     |> Repo.update()
     |> case do
-      {:ok, user} ->
-        Logger.info("Address changed and confirmed: account #{user.id}")
-        {:ok, user}
+      {:ok, changed} ->
+        Logger.info("Address changed and confirmed: account #{changed.id}")
+        {:ok, _} = Bacon8.Email.Service.send_address_changed_email(user.email, changed.email)
+        {:ok, changed}
 
       {:error, _changeset} ->
         {:error, taken_meanwhile()}
@@ -113,8 +119,8 @@ defmodule Bacon8.Accounts.EmailChange do
   defp why_not(%User{new_email_tries: n}) when n >= @tries, do: "Too many wrong codes. Send a new one."
   defp why_not(_user), do: "That code is more than an hour old. Send a new one."
 
-  defp wrong(%User{new_email_tries: @tries}), do: "That isn't the code, and it was the last try. Send a new one."
-  defp wrong(%User{new_email_tries: n}), do: "That isn't the code. Tries left: #{@tries - n}."
+  defp wrong(%User{new_email_tries: @tries}, what), do: "#{what}, and it was the last try. Send a new code."
+  defp wrong(%User{new_email_tries: n}, what), do: "#{what}. Tries left: #{@tries - n}."
 
   defp taken_meanwhile, do: "Another account has this address now."
 

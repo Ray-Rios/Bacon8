@@ -123,6 +123,7 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 |---|---|
 | Assets are ours, CC0, or licensed for commercial use and credited, with the source files never redistributed. DAZ-derived meshes are allowed; the owner buys the interactive licences before a game that ships them launches. | `art/source/*/LICENSES.md` |
 | Characters use the B8 skeleton and six bodies (`Male`, `Male_v2`, `Male_v3`, `Female`, `Female_v2`, `Female_v3`), and one look data model (`appearance.ts`/`.ex`/`.gd`, `FB8Look`). New characters start as v2; a saved look without a model stays v1. The creators work alike: left-drag turns, right-drag pans, the wheel zooms, no presets. Everyone starts in underwear, which is equipment. | `art/pipeline/README.md` |
+| **Long hair and a plate helm**: in Bacon World and Tears of Babylon it comes out from under the rim; RaysSpaceSim hides all of it. Kept as it is in each. | `human-factory.ts`, `b8_character.gd`; the helms' numbers: `gltf/helm_hair.mjs` |
 | One set of 20 equipment slots, one paper doll, EverQuest coins (10 copper = 1 silver ...). | each game's doc |
 | Merchants, the bank and selling are Bacon World's: the inventory opens beside the window, right-click moves an item either way. | |
 | **Animals on four legs share one skeleton**, 33 bones, and one maker of clips; new ones go on it. Deaths are worked out by physics when the model is built. | `art/pipeline/README.md` |
@@ -194,8 +195,8 @@ context functions, which always scope by the authenticated user id.
   `authenticate_user_secure/3` then answers `{:two_factor, user}`, which signs nobody in; `finish_two_factor/3` does, with
   the authenticator app's code or a backup code. The API answers 401 with `error_code: "two_factor_required"` until the
   login carries `code`. An admin turns it off for someone locked out (`/admin/user-management`).
-- **A new mail address** (`Bacon8.Accounts.EmailChange`) counts only once the person has typed in the code mailed to it. Until then it
-  waits in `users.new_email` and the account keeps the one it has. `User.profile_changeset/2` doesn't take an address: no other way round it.
+- **A new mail address** (`Bacon8.Accounts.EmailChange`) counts only once the person has typed in the code mailed to it and their password. Until then it
+  waits in `users.new_email` and the account keeps the one it has; then the old address gets a letter. `User.profile_changeset/2` doesn't take an address: no other way round it.
 - **Sign in with Google** (`Bacon8.Accounts.Google`), off until its two keys are set: known by Google's own id, linked to the account that confirmed the same address, two-factor asked for as
   well. Whose account it is, and what the owner has to set up: `docs/google-sign-in.md`.
 - **Wrong passwords** are throttled per address and account (`Bacon8.Accounts.RateLimit`); no account is

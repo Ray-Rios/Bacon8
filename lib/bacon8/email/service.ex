@@ -58,6 +58,25 @@ defmodule Bacon8.Email.Service do
   end
 
   @doc """
+  Tells the address an account had that it has another now (Bacon8.Accounts.EmailChange), asynchronously.
+  """
+  def send_address_changed_email(old, new) do
+    Task.Supervisor.start_child(Bacon8.EmailTaskSupervisor, fn ->
+      case old |> Emails.address_changed_email(new) |> Mailer.deliver() do
+        {:ok, _metadata} ->
+          Logger.info("Old address told of the new one: #{old}")
+          :ok
+
+        {:error, reason} ->
+          Logger.error("Failed to tell #{old} of the new address: #{inspect(reason)}")
+          :error
+      end
+    end)
+
+    {:ok, "Address changed notice queued"}
+  end
+
+  @doc """
   Sends password reset email asynchronously.
   Returns immediately, email is sent in background.
   """

@@ -147,8 +147,8 @@ defmodule Bacon8Web.ProfileLive do
   # The new address, which waits for its code (Bacon8.Accounts.EmailChange)
 
   @impl true
-  def handle_event("confirm_new_email", %{"code" => code}, socket) when is_binary(code) do
-    case EmailChange.confirm(socket.assigns.user, code) do
+  def handle_event("confirm_new_email", %{"code" => code, "password" => password}, socket) when is_binary(code) and is_binary(password) do
+    case EmailChange.confirm(socket.assigns.user, code, password) do
       {:ok, user} -> {:noreply, socket |> show_account(user) |> put_flash(:info, "Your address is #{user.email} now.")}
       {:error, message} -> {:noreply, assign(socket, new_email_error: message)}
     end
@@ -996,7 +996,7 @@ defmodule Bacon8Web.ProfileLive do
                           <% end %>
                         </div>
                       </div>
-                      <p :if={!@user.new_email} class="text-gray-400 text-sm mt-3">To change it, type another one under Profile Settings. We mail a code to it, and it counts once you have typed that in.</p>
+                      <p :if={!@user.new_email} class="text-gray-400 text-sm mt-3">To change it, type another one under Profile Settings. We mail a code to it, and it counts once you have typed that in with your password.</p>
                       <.new_address user={@user} error={@new_email_error} />
                     </div>
 
@@ -1136,16 +1136,21 @@ defmodule Bacon8Web.ProfileLive do
     <div :if={@user.new_email} id="new-email" class="border border-yellow-500 rounded-lg p-4 mt-6">
       <p class="text-white font-medium mb-1">Confirm your new address</p>
       <p class="text-gray-300 text-sm mb-3">
-        We mailed a six-digit code to <span class="text-white break-all">{@user.new_email}</span>. Type it in here within an hour. Until then your address stays <span class="text-white break-all">{@user.email}</span>.
+        We mailed a six-digit code to <span class="text-white break-all">{@user.new_email}</span>. Type it in here within an hour, with your password. Until then your address stays <span class="text-white break-all">{@user.email}</span>.
       </p>
       <p :if={@error} role="alert" class="text-red-300 text-sm mb-3">{@error}</p>
       <form id="new-email-code" phx-submit="confirm_new_email" class="flex flex-wrap gap-3">
         <input type="text" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" aria-label="Six-digit code"
           class="px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <input type="password" name="password" required autocomplete="current-password" placeholder="Your password" aria-label="Your password"
+          class="px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors text-sm">Confirm</button>
         <button type="button" phx-click="resend_new_email" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors text-sm">Send a new code</button>
         <button type="button" phx-click="cancel_new_email" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors text-sm">Keep my old address</button>
       </form>
+      <p :if={@user.google_sub} class="text-gray-400 text-sm mt-3">
+        You sign in with Google and never chose a password? <.link navigate="/forgot-password" class="text-blue-400 hover:underline">Get one by mail</.link> first.
+      </p>
     </div>
     """
   end

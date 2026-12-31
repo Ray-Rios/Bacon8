@@ -11,9 +11,10 @@ defmodule Bacon8Web.ProfileSettingsTest do
   alias Bacon8Web.AvatarHelpers
 
   @endpoint Bacon8Web.Endpoint
+  @password "a-Long-password-1"
 
   setup do
-    me = person("member")
+    me = verified(password_hash: Pbkdf2.hash_pwd_salt(@password))
     {:ok, view, _html} = live(signed_in(me), "/profile")
     %{me: me, view: view}
   end
@@ -91,12 +92,23 @@ defmodule Bacon8Web.ProfileSettingsTest do
 
     test "counts once the code is typed in", %{me: me, view: view, new: new, old: old, code: code} do
       wrong = if code == "000000", do: "111111", else: "000000"
-      assert render_submit(form(view, "#new-email-code", code: wrong)) =~ "Tries left: 4."
+      assert render_submit(form(view, "#new-email-code", code: wrong, password: @password)) =~ "Tries left: 4."
+      assert render_submit(form(view, "#new-email-code", code: code, password: "not it")) =~ "That isn&#39;t your password. Tries left: 3."
       assert now(me).email == old
-      assert render_submit(form(view, "#new-email-code", code: code)) =~ "Your address is #{new} now."
+      assert render_submit(form(view, "#new-email-code", code: code, password: @password)) =~ "Your address is #{new} now."
       refute has_element?(view, "#new-email")
       assert view |> element("input[name='user[email]']") |> render() =~ new
       assert %{email: ^new, confirmed_email: ^new} = now(me)
+      # the old address is told, and of the new one no more than its owner knows it by
+      assert_receive {:email, %{to: [{_, ^old}], subject: "Your Bacon8 address was changed", text_body: text}}, 2_000
+      assert text =~ "n***@example.com"
+      refute text =~ new
+    end
+
+    test "without the password nothing happens", %{me: me, view: view, old: old, new: new} do
+      refute render(view) =~ "never chose a password"
+      assert view |> element("#new-email-code input[name=password]") |> render() =~ "current-password"
+      assert %{email: ^old, new_email: ^new, new_email_tries: 0} = now(me)
     end
 
     test "another code can be asked for, and the change called off", %{me: me, view: view, new: new, old: old} do
@@ -104,7 +116,7 @@ defmodule Bacon8Web.ProfileSettingsTest do
       code = code_from_letter(new)
       render_click(element(view, "button[phx-click=cancel_new_email]"))
       refute has_element?(view, "#new-email")
-      render_hook(view, "confirm_new_email", %{"code" => code})
+      render_hook(view, "confirm_new_email", %{"code" => code, "password" => @password})
       assert %{email: ^old, new_email: nil} = now(me)
     end
   end

@@ -38,7 +38,7 @@ protection in front (`docs/trust-and-safety.md`).
    kubectl get pods -n bacon8 -l app=cloudflared -o wide    # their IPs must be inside proxy-real-ip-cidr
    kubectl patch configmap ingress-nginx-controller -n ingress-nginx --type merge --patch-file k3s/cloudflared/ingress-nginx-real-ip.yaml
    ```
-   (`scripts/deploy-prod.sh` re-applies both on every deploy once the token secret exists.)
+   (`scripts/deploy-prod.sh` carries the token secret over its own deleting of the namespace, and re-applies both on every deploy once the secret exists.)
 5. **Check**: open the site from a phone on mobile data, then `/admin/security`: the newest events
    show the phone's public address, not `192.168.65.3`. In nginx's log:
    `kubectl logs -n ingress-nginx deploy/ingress-nginx-controller --tail=20`.
