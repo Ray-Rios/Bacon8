@@ -25,7 +25,7 @@ core later), the Kubernetes client, `CodeMap` and the codebase page, the game's 
 section (now `/admin/rays_space_sim`), the launcher card (now its page
 `/games/rays_space_sim`), `mix rss.dev_users`, the deploy/build scripts, the k8s manifests
 and namespace secret, the `HOLOSIM_*` / `WORLD_*` settings (read by `RaysSpaceSim.Config`;
-the values still sit in the prod configmap), and the `holo_sims*` tables (now the plugin's
+the values are in its `k3s/hub-env.yaml`), and the `holo_sims*` tables (now the plugin's
 baseline migration). The plugin owns the foreign keys
 from the hub's `instance_id` columns to `holo_sims`. Chat channels are Holo-sims' access
 lists (the plugin `requires/0` `chat_channels`); the plugin follows channel changes through `hub_event/1`.
@@ -215,9 +215,26 @@ or the source tree. A plugin reads its own environment variables at runtime; the
 config keyed by a plugin module (`config :bacon8, BaconStore.Payments, ...`) is fine for
 development and tests: it names an atom, so core still compiles without the plugin.
 
+In production those variables come from `plugins/<slug>/k3s/hub-env.yaml` (2026-12-31; until then they sat in the hub's prod
+configmap). Every plugin's file is a part of the same ConfigMap, `bacon8-plugins`, which `bacon8-web` reads after its own
+`bacon8-config`: each is applied server-side with its own field manager (`--field-manager=plugin-<slug>`), so a plugin
+changes its own keys and leaves the others'. `deploy-prod.sh` applies them all, a game's `deploy-game.sh` its own, with the
+new server image written in first. It must not be listed in the plugin's `kustomization.yaml`: a plain `kubectl apply` would
+take the other plugins' keys out. Secrets don't go in it. A setting that is gone from the file is gone from the map.
+
+**The game servers' UDP ports** (2026-11-27, the owner: "make sure there is no port overlap between RSS and ToB"):
+
+| UDP | Whose |
+|---|---|
+| 7777 | RaysSpaceSim's world server (`WORLD_PORT`) |
+| 7800-7899 | RaysSpaceSim's Holo-sims, the lowest free port first (`HOLOSIM_PORT_MIN`, `HOLOSIM_PORT_MAX`) |
+| 7900-7999 | Tears of Babylon's: a zone each from `TOB_ZONE_PORT_BASE`, five today |
+
+Tears of Babylon's test suite reads both games' files and fails if any two meet.
+
 **Private plugins in deploys.** `.dockerignore` keeps every plugin's `.git`, `k3s/`,
 `scripts/` and `*.sh` out of images. `deploy-prod.sh` applies each `plugins/*/k3s` (with a
-`kustomization.yaml`) and then any `*secrets.yaml` beside it.
+`kustomization.yaml`), then any `*secrets.yaml` beside it, and each `hub-env.yaml` (above).
 
 **A plugin's own files and its game card.** `plugins/<slug>/priv/static/` is
 served at `/plugins/<slug>/...` (`Bacon8Web.Plugs.PluginStatic`: installed plugins only; pictures,

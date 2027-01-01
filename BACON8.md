@@ -123,6 +123,8 @@ The owner's, unless a reason is given. The dated log they were distilled from is
 |---|---|
 | Assets are ours, CC0, or licensed for commercial use and credited, with the source files never redistributed. DAZ-derived meshes are allowed; the owner buys the interactive licences before a game that ships them launches. | `art/source/*/LICENSES.md` |
 | Characters use the B8 skeleton and six bodies (`Male`, `Male_v2`, `Male_v3`, `Female`, `Female_v2`, `Female_v3`), and one look data model (`appearance.ts`/`.ex`/`.gd`, `FB8Look`). New characters start as v2; a saved look without a model stays v1. The creators work alike: left-drag turns, right-drag pans, the wheel zooms, no presets. Everyone starts in underwear, which is equipment. | `art/pipeline/README.md` |
+| **The skin's gloss** is one slider in every creator (`gloss` in the look, 0 to 1; 0.4 until somebody moves it, on every body and on every character made before there was a slider): 0 is the muted shine of the other five bodies, 1 the v2 woman's own, on all six. | `appearance.ts` `skinRoughness`, `appearance.gd`, `B8Look.cpp`, `B8Look.cs` |
+| **On the move with a weapon in the hands the chest is held steady over the hips**, at the ready or not: 0.1 of the run's swing with one-handers and pistols up, 0.15 with both hands on it (a long gun too), 0.35 carried by the side. Empty-handed the run is its own. | `anim-driver.ts` `steadyClip`, `b8_steady.gd`, `B8AnimInstance.cpp` |
 | **Long hair and a plate helm**: in Bacon World and Tears of Babylon it comes out from under the rim; RaysSpaceSim hides all of it. Kept as it is in each. | `human-factory.ts`, `b8_character.gd`; the helms' numbers: `gltf/helm_hair.mjs` |
 | One set of 20 equipment slots, one paper doll, EverQuest coins (10 copper = 1 silver ...). | each game's doc |
 | Merchants, the bank and selling are Bacon World's: the inventory opens beside the window, right-click moves an item either way. | |
@@ -501,7 +503,8 @@ the server. Attachments are ready for it: `/uploads/...` refuses a chat attachme
   webhooks, the games server key) get a second reviewer, human or tool, who did not write
   the change.
 - **Deployment** is via the kustomize overlays in `k3s/`. `README.md` covers it; anything
-  specific to one installation stays out of this repo. `deploy-prod.sh` backs up both
+  specific to one installation stays out of this repo. A plugin's settings are in its own
+  `k3s/hub-env.yaml`, all of them one ConfigMap (`docs/games-platform.md`, "Files and settings"). `deploy-prod.sh` backs up both
   databases before it touches anything, and on an empty install restores both.
 - **Assistant tooling (MCP).** Three MCP servers run on the development PC, and a Claude
   session linked to it (Claude Code there, or a cloud session through the desktop app) uses

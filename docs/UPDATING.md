@@ -95,7 +95,7 @@ Tears of Babylon and RaysSpaceSim (`KEEP_OTHERS` in each `deploy-game.sh`). Roll
 - The hub: `docker tag bacon8:previous bacon8:prod`, then `kubectl -n bacon8 rollout restart deployment/bacon8-web`. Only when the
   release brought no database migration, or one that only adds columns. `bacon8:previous` is the last version that was running: a deploy that never came up doesn't replace it.
 - RaysSpaceSim's server: `./deploy-game.sh --set <tag>`.
-- Tears of Babylon's: the previous tag in `TOB_ZONE_IMAGE` in the hub's prod configmap, then restart the hub.
+- Tears of Babylon's: the previous tag in `TOB_ZONE_IMAGE` in its `k3s/hub-env.yaml`, apply that file (its header has the line), then restart the hub.
 - A client: "Make live" on the release in admin.
 
 ## 7. Disk space

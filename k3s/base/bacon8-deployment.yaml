@@ -72,6 +72,10 @@ spec:
         envFrom:
         - configMapRef:
             name: bacon8-config
+        # what the plugins bring (plugins/<slug>/k3s/hub-env.yaml); without any there is no such ConfigMap
+        - configMapRef:
+            name: bacon8-plugins
+            optional: true
         - secretRef:
             name: bacon8-secrets
         command: ["/usr/local/bin/bacon8-start.sh"]

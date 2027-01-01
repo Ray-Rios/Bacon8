@@ -160,6 +160,9 @@ for plugin_k3s in plugins/*/k3s; do
     [ -f "$plugin_k3s/kustomization.yaml" ] || continue
     kubectl kustomize "$plugin_k3s" > /dev/null
 done
+for settings in plugins/*/k3s/hub-env.yaml; do
+    [ ! -f "$settings" ] || kubectl create --dry-run=client -f "$settings" > /dev/null
+done
 print_status "Kubernetes manifests render"
 
 if [ "$NO_BUILD" = true ]; then
@@ -184,7 +187,7 @@ fi
 # NOTE: game server images are NOT built here. A game plugin that runs its
 # own servers ships its own build pipeline (for example
 # plugins/<slug>/deploy-game.sh), and the two usually meet at an image name in
-# k3s/overlays/prod/configmap.yaml, which this script applies along with
+# plugins/<slug>/k3s/hub-env.yaml, which this script applies along with
 # everything else.
 
 # Deploy SSL infrastructure first
@@ -566,6 +569,15 @@ fi
 # Deploy with server-side apply to handle existing PVC gracefully
 kubectl apply --server-side=true --force-conflicts -k k3s/overlays/prod/
 print_status "Bacon8 deployed"
+# The plugins' settings (docs/games-platform.md, "Files and settings"): every plugins/<slug>/k3s/hub-env.yaml is a part of the one
+# ConfigMap bacon8-plugins. Server-side and under the plugin's own name, so that each adds its keys to the others'. The pods
+# that are coming up now may miss them; the restart further down doesn't.
+for settings in plugins/*/k3s/hub-env.yaml; do
+    [ -f "$settings" ] || continue
+    slug=$(basename "$(dirname "$(dirname "$settings")")")
+    kubectl apply --server-side=true --force-conflicts --field-manager="plugin-$slug" -f "$settings"
+    print_status "Plugin $slug settings applied"
+done
 # Plugins that ship Kubernetes manifests (BACON8.md §9): plugins/<slug>/k3s/
 # with a kustomization.yaml, plus an optional gitignored secrets.yaml beside it.
 for plugin_k3s in plugins/*/k3s; do

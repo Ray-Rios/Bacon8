@@ -333,7 +333,7 @@ kubectl rollout restart deployment/bacon8-web -n bacon8
 ```
 
 `deploy-prod.sh` wraps build, rollout and certificates, and applies each
-plugin's own `k3s/` manifests. A game plugin ships its own scripts for its
+plugin's own `k3s/` manifests and settings (`k3s/hub-env.yaml`). A game plugin ships its own scripts for its
 dedicated-server image.
 
 Migrations run through the release, not through mix:
