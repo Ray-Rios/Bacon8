@@ -86,10 +86,6 @@ defmodule Bacon8Web.GoogleLive do
             <label for="google_name" class="block text-white text-sm font-medium mb-2">Name</label>
             <input type="text" name="user[name]" id="google_name" value={@name} required minlength="2" maxlength="100" class={field()} />
           </div>
-          <label for="google_adult" class="flex items-center gap-3 text-white text-sm cursor-pointer">
-            <input type="checkbox" name="user[adult]" id="google_adult" value="true" required class="h-5 w-5 rounded accent-blue-500 cursor-pointer" />
-            I am 18 or older
-          </label>
           <button type="submit" class="w-full glass-button text-white font-medium py-3 rounded-lg">Create Account</button>
         </form>
 

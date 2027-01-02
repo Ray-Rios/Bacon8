@@ -318,10 +318,17 @@ defmodule Bacon8Web.Router do
     get "/:game_slug/entitlements", Api.GamesController, :list_entitlements
     get "/:game_slug/entitlements/check", Api.GamesController, :check_entitlement
 
+    # "No nudity", the player's own setting for every game (Bacon8.Accounts.Nudity)
+    get "/:game_slug/nudity", Api.NudityController, :show
+    put "/:game_slug/nudity", Api.NudityController, :update
+
     # The land of every game's zones, changed while they run (2027-01-02: Bacon8.Landscape)
     get "/:game_slug/land/tools", Api.LandscapeController, :tools
     get "/:game_slug/land/zones/:zone", Api.LandscapeController, :show
     post "/:game_slug/land/zones/:zone", Api.LandscapeController, :stroke
+    get "/:game_slug/land/zones/:zone/saves", Api.LandscapeController, :saves
+    post "/:game_slug/land/zones/:zone/saves", Api.LandscapeController, :save
+    post "/:game_slug/land/zones/:zone/saves/:id/restore", Api.LandscapeController, :restore
     post "/:game_slug/land/undo", Api.LandscapeController, :undo
     post "/:game_slug/land/redo", Api.LandscapeController, :redo
 

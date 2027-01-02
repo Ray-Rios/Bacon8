@@ -115,6 +115,11 @@ C: fills from builds, not from the games. Look with `python tools\win\disk_audit
 | Visual Studio's updater: a 170 MB folder in `%TEMP%` every three hours, and its waiting updates (4 GB) | Delete the folders with eight-letter names; stop it with Visual Studio's "Automatically download updates" off (Options, Environment, Product Updates) |
 | `_to_delete`: files taken out of the way by a session, in dated folders | **(owner)** `tools\win\cleanup.cmd`; look through it first, the deletion is permanent. Some of it is the only undo of a change (the journals say which): move that to `F:\Bacon8_archive\_to_delete`, where the folders of 2026-12-24 to 26 are |
 
+**"There was a problem with WSL" in the middle of a build** (`wsl.exe ... exit status 0xc00000fd`; 2027-01-01, with VS Code closing in the same moment): restart Docker Desktop and run the script again; the volumes are not touched by it.
+The code means that a program got no more stack, and when several go at once Windows had most likely run out of memory to give. WSL's own setting against that was never on: its message says `Unknown key 'wsl2.autoMemoryReclaim'`. In
+`%UserProfile%\.wslconfig` put `[experimental]` on a line of its own just above it, and see that `[wsl2]` has a `memory=` of about half the PC's (without one Docker may take half anyway, and keep it). Then `wsl --shutdown`; the site is down until Docker Desktop is up again.
+Close Unreal, Godot and City Builder's editor before a deploy.
+
 **Never** `docker system prune --volumes` or `docker volume prune` (the volumes are the live databases and uploads), and never move
 Docker's disk to a hard drive. RaysSpaceSim's build output is already on `F:\UnrealBuild` and stays there
 (the owner, 2026-12-27). Otherwise the other drives hold only backups and what we can do without: anything a game or the site needs is on C:.

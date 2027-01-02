@@ -23,12 +23,13 @@ defmodule Bacon8.Games.ServerCommand do
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
 
-  @commands ~w(shutdown drain kick)
+  @commands ~w(shutdown drain kick ground)
 
   schema "server_commands" do
     # shutdown - save and exit now
     # drain    - refuse new joins, exit when empty
     # kick     - remove one player, payload carries "user_id"
+    # ground   - the zone has other ground: lay it, and tell the players (Tears of Babylon)
     field :command, :string
     field :payload, :map, default: %{}
 

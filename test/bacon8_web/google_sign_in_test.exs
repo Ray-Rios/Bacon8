@@ -101,7 +101,7 @@ defmodule Bacon8Web.GoogleSignInTest do
     assert signed_in_as(conn, redirected_to(conn)) == user.id
   end
 
-  test "somebody new chooses a name and says they are 18 or older" do
+  test "somebody new chooses a name" do
     account(%{})   # (the very first account of a site is its admin)
     email = "new#{System.unique_integer([:positive])}@gmail.com"
     conn = google(build_conn(), email)
@@ -109,14 +109,13 @@ defmodule Bacon8Web.GoogleSignInTest do
 
     {:ok, view, html} = live(recycle(conn), "/auth/google/finish")
     assert html =~ email and html =~ "JurgenONeil"
-    assert view |> form("#google-new", user: %{name: "newcomer"}) |> render_submit() =~ "18 or older to make an account"
-    assert view |> form("#google-new", user: %{name: "no spaces here", adult: true}) |> render_submit() =~ "Name can only contain"
+    assert view |> form("#google-new", user: %{name: "no spaces here"}) |> render_submit() =~ "Name can only contain"
     assert Accounts.get_user_by_email(email) == nil
 
     name = "newcomer#{System.unique_integer([:positive])}"
-    {:error, {:redirect, %{to: to}}} = view |> form("#google-new", user: %{name: name, adult: true}) |> render_submit()
+    {:error, {:redirect, %{to: to}}} = view |> form("#google-new", user: %{name: name}) |> render_submit()
     user = Accounts.get_user_by_email(email)
-    assert %{name: ^name, status: "active", google_sub: "sub-of-" <> _, email_verified_at: %DateTime{}, adult_confirmed_at: %DateTime{}} = user
+    assert %{name: ^name, status: "active", google_sub: "sub-of-" <> _, email_verified_at: %DateTime{}} = user
     refute user.is_admin
     assert signed_in_as(conn, to) == user.id
     assert {:error, :invalid_credentials} = Accounts.authenticate_user_secure(email, "anything-At-all-1")
@@ -126,7 +125,7 @@ defmodule Bacon8Web.GoogleSignInTest do
     squatter = account(email_verified_at: nil, confirmed_email: nil, status: "pending", name: "squatter#{System.unique_integer([:positive])}")
     conn = google(build_conn(), squatter.email)
     {:ok, view, _} = live(recycle(conn), "/auth/google/finish")
-    {:error, {:redirect, %{to: to}}} = view |> form("#google-new", user: %{name: "rightful#{squatter.id |> String.slice(0, 6)}", adult: true}) |> render_submit()
+    {:error, {:redirect, %{to: to}}} = view |> form("#google-new", user: %{name: "rightful#{squatter.id |> String.slice(0, 6)}"}) |> render_submit()
     assert signed_in_as(conn, to) == squatter.id
 
     now = Repo.get!(User, squatter.id)
@@ -144,7 +143,7 @@ defmodule Bacon8Web.GoogleSignInTest do
     assert html =~ "authenticator app"
     assert view |> form("#google-code", code: "000000") |> render_submit() =~ "wrong or already used"
     # (the form for a new account can't be sent in its place)
-    render_hook(view, "create", %{"user" => %{"name" => "sneaky", "adult" => "true"}})
+    render_hook(view, "create", %{"user" => %{"name" => "sneaky"}})
     assert Repo.get!(User, user.id).google_sub == nil
 
     {:error, {:redirect, %{to: to}}} =

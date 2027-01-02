@@ -228,7 +228,7 @@ take the other plugins' keys out. Secrets don't go in it. A setting that is gone
 |---|---|
 | 7777 | RaysSpaceSim's world server (`WORLD_PORT`) |
 | 7800-7899 | RaysSpaceSim's Holo-sims, the lowest free port first (`HOLOSIM_PORT_MIN`, `HOLOSIM_PORT_MAX`) |
-| 7900-7999 | Tears of Babylon's: a zone each from `TOB_ZONE_PORT_BASE`, five today |
+| 7900-7999 | Tears of Babylon's: a zone each from `TOB_ZONE_PORT_BASE`: 7900 to 7904 today, 7905 and up for zones made on its World page |
 
 Tears of Babylon's test suite reads both games' files and fails if any two meet.
 
@@ -367,6 +367,16 @@ Landscape mode (Shift+`, 2027-01-02): admins change the ground of a zone while t
   brush as they are; what is built there moves with it), `undo`, `redo`. Bacon World's land is changed in game (`BaconWorld.Land`), on the same tables.
 - **Limits**, held on the server: admins only, a brush of 2 to 150 m, a line of 600 m, 110,000 points at once.
 - Tests: `test/bacon8/landscape_test.exs`, `test/bacon8_web/controllers/landscape_api_test.exs`, Bacon World's `land_mode_test.exs`.
+
+### Shared ground: one hub service
+The ground itself, for any game's zones (2027-01-02; Bacon World's until then). `lib/bacon8/ground/`:
+- **`files.ex`**: a grid of heights (row 0 north, 32-bit floats in one binary, worked through a row at a time), its shaded picture, and the heightmaps World Creator reads and writes (16-bit PNG, 16-bit RAW, 32-bit float RAW). **`world_creator.ex`**: a
+  `.wcr` project with a zone's land in it, of any size (template `priv/world_creator/zone.wcr`). **`turns.ex`**: a heightmap that lies another way than the land there now is turned.
+- **`land.ex`**: land made from a seed and three numbers (hills, mountains, water), one function of a place in the world, so zones made together are one piece. **`fit.ex`**: bends a zone's land near its sides to meet the zones round it that stay.
+- **`saves.ex`** (table `game_grounds`, games_repo `20270102020000`): a zone's whole ground under a name, with everything landscape mode did to it, paint and water; 2 to 4 MB each, in the database, so the nightly backup has them. Kinds: `save`, `auto` (kept by
+  itself before a changed ground is replaced, the last five), `live` (the ground a zone has now, where the hub keeps it: Tears of Babylon).
+- **`keeper.ex`**: what a plugin does for its zones (`c:Bacon8.Plugin.ground_keeper/0`), so that landscape mode's window can save and bring back in every game: `GET` and `POST /api/games/:slug/land/zones/:zone/saves`, `POST .../saves/:id/restore`, admins only.
+- The games: `BaconWorld.WorldEditor`, `BaconWorld.NewGround`, `TearsOfBabylon.World`. Tests: `test/bacon8/ground/`, and each game's.
 
 ### Shared content: one hub service
 Camps, loot, monsters, items and zones as rows the staff edit, for every game.

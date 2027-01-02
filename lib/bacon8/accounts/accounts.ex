@@ -22,16 +22,10 @@ defmodule Bacon8.Accounts do
   # Enhanced registration with security checks
   # ---------------------
   @doc """
-  A new account, from the site's form or the API. `attrs["adult"]` has to be ticked ("I am 18 or older", the owner,
-  2026-12-28): without it there is no account, and with it the moment is kept (`adult_confirmed_at`).
+  A new account, from the site's form or the API. Nobody is asked their age here any more (the owner, 2027-01-01): a game asks
+  when somebody turns "No nudity" off (`Bacon8.Accounts.Nudity`).
   """
   def register_user(attrs, opts \\ []) do
-    if attrs["adult"] in [true, "true", "on", "1"],
-      do: do_register_user(attrs, opts),
-      else: {:error, :age, "You have to be 18 or older to make an account. Please tick the box to say that you are."}
-  end
-
-  defp do_register_user(attrs, opts) do
     ip_address = Keyword.get(opts, :ip_address)
     email = String.trim(attrs["email"] || "")
     username = String.trim(attrs["name"] || "")
@@ -44,8 +38,6 @@ defmodule Bacon8.Accounts do
         if existing_user.email_verified_at do
           {:error, :email_taken, "An account with this email address already exists."}
         else
-          # (the box was ticked again just now: an unconfirmed account from before there was one gets its date)
-          existing_user = confirm_adult(existing_user)
           # Email not verified, resend verification email
           case Bacon8.Accounts.EmailVerification.send_verification_email(existing_user) do
             {:ok, message} ->
@@ -91,11 +83,6 @@ defmodule Bacon8.Accounts do
     end
   end
 
-  defp confirm_adult(%User{adult_confirmed_at: nil} = user),
-    do: user |> Ecto.Changeset.change(adult_confirmed_at: DateTime.utc_now() |> DateTime.truncate(:second)) |> Repo.update!()
-
-  defp confirm_adult(user), do: user
-
   defp check_registration_rate_limit(nil), do: :ok
   defp check_registration_rate_limit(ip_address) do
     Bacon8.Accounts.RateLimit.check_registration_limit(ip_address)
@@ -117,7 +104,6 @@ defmodule Bacon8.Accounts do
       # Create the user
       case %User{}
            |> User.registration_changeset(attrs_with_ip, role: role)
-           |> Ecto.Changeset.put_change(:adult_confirmed_at, DateTime.utc_now() |> DateTime.truncate(:second))
            |> Repo.insert() do
         {:ok, user} ->
           user

@@ -21,7 +21,7 @@ The owner's wish: "If an account already is associated with a user's google emai
 | Somebody who came this way before | Signed in. Known by Google's own id (`users.google_sub`), which never changes; an address can |
 | The address of an account that confirmed it | Linked and signed in. Characters, coins, purchases, role and password stay; both ways of signing in work |
 | The address of an account that never confirmed it | Taken over, for anybody may have typed that address: the password and every sign-in go, and the person chooses the name anew |
-| An address nobody has here | A new account: they choose a name and tick "I am 18 or older". Nothing to confirm by mail |
+| An address nobody has here | A new account: they choose a name. Nothing to confirm by mail |
 | An account with two-factor on | Its code is asked for, each time, and nothing is linked before it is right |
 | A banned or disabled account | Stays out |
 | The address of an account, but not surely the same person | "Sign in with its password, then link Google on your profile, under Security" |

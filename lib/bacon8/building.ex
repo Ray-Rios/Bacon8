@@ -327,6 +327,25 @@ defmodule Bacon8.Building do
 
   def settle(_game_slug, _zone, _change), do: 0
 
+  @doc "The zone has other ground: every piece of its own frame goes up or down by `by.(x, z)` (m), what the ground under it did. How many moved."
+  def reseat(game_slug, zone, by) do
+    moved =
+      for p <- GamesRepo.all(from p in Placement, where: p.game_slug == ^game_slug and p.zone == ^zone and is_nil(p.frame)), d = by.(p.x, p.z), abs(d) > 0.004 do
+        {:ok, p2} = p |> Ecto.Changeset.change(y: (p.y || 0.0) + d) |> GamesRepo.update()
+        changed(p2, {:build_placed, view(p2)})
+      end
+
+    length(moved)
+  end
+
+  @doc "Takes everything built in a zone away (the zone is no more). How many pieces."
+  def clear(game_slug, zone) do
+    {n, _} = GamesRepo.delete_all(from p in Placement, where: p.game_slug == ^game_slug and p.zone == ^zone)
+    ensure_tables()
+    :ets.update_counter(@rev_table, {game_slug, zone}, 1, {{game_slug, zone}, 0})
+    n
+  end
+
   defp changed(%Placement{game_slug: g, zone: z}, msg) do
     ensure_tables()
     :ets.update_counter(@rev_table, {g, z}, 1, {{g, z}, 0})

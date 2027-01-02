@@ -51,7 +51,9 @@ defmodule Bacon8.Accounts.User do
     field :password_reset_token, :string
     field :password_reset_sent_at, :utc_datetime
     field :approved_at, :utc_datetime
-    # when they ticked "I am 18 or older" (nil: made before the box was there, 2026-12-29)
+    # "No nudity" in the games is off (Bacon8.Accounts.Nudity), and when they last said that they are 18 or older. (From 2026-12-29
+    # to 2027-01-01 the sign-up form asked for that, so some have the date without ever having turned it off.)
+    field :show_nudity, :boolean, default: false
     field :adult_confirmed_at, :utc_datetime
     # Sign in with Google (Bacon8.Accounts.Google): Google's id for the person, and the address this account last confirmed
     field :google_sub, :string, redact: true
@@ -126,7 +128,6 @@ defmodule Bacon8.Accounts.User do
       password_reset_token: nil,
       google_sub: made.google_sub,
       google_linked_at: now,
-      adult_confirmed_at: now,
       registration_ip: made.registration_ip,
       session_version: made.session_version
     )

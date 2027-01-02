@@ -252,6 +252,9 @@ defmodule Bacon8.Plugins do
   @doc "Does the game's plugin keep its bags and bank itself (`c:Bacon8.Plugin.keeps_bags?/0`)?"
   def keeps_bags?(game_slug), do: with(mod when mod != nil <- by_game(game_slug), do: mod.keeps_bags?()) == true
 
+  @doc "Who keeps the game's zones' ground (`c:Bacon8.Plugin.ground_keeper/0`), or nil."
+  def ground_keeper(game_slug), do: if(mod = by_game(game_slug), do: mod.ground_keeper())
+
   @doc "A character's stats as the games API shows them (`c:Bacon8.Plugin.character_stats/1`)."
   def character_stats(game_slug, character), do: if(mod = by_game(game_slug), do: mod.character_stats(character), else: character.stats)
 

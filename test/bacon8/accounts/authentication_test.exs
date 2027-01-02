@@ -65,21 +65,29 @@ defmodule Bacon8.Accounts.AuthenticationTest do
     end
   end
 
-  describe "18 or older" do
-    test "register_user/2 refuses without the box ticked, whatever else is right, and keeps when it was" do
+  describe "no nudity" do
+    alias Bacon8.Accounts.Nudity
+
+    test "an account is made without a question of age, and shows none until its owner says that they are 18" do
       n = System.unique_integer([:positive])
-      attrs = %{"email" => "adult#{n}@example.com", "name" => "adult#{n}", "password" => "Str0ng-Enough-Pw!"}
-      for no <- [nil, false, "false", "", "maybe"], do: assert({:error, :age, "You have to be 18" <> _} = Accounts.register_user(Map.put(attrs, "adult", no)))
-      assert Accounts.get_user_by_email(attrs["email"]) == nil
-      assert {:ok, _, _} = Accounts.register_user(Map.put(attrs, "adult", true))
-      user = Accounts.get_user_by_email(attrs["email"])
+      attrs = %{"email" => "anybody#{n}@example.com", "name" => "anybody#{n}", "password" => "Str0ng-Enough-Pw!", "show_nudity" => true, "adult_confirmed_at" => DateTime.utc_now()}
+      assert {:ok, user, _} = Accounts.register_user(attrs)
+      assert %{show_nudity: false, adult_confirmed_at: nil} = user = Accounts.get_user!(user.id)
+      refute Nudity.shown?(user) or Nudity.shown?(nil)
+
+      for no <- [nil, false, "", "yes please", 1], do: assert({:error, :age} = Nudity.show(user, no))
+      refute Nudity.shown?(Accounts.get_user!(user.id))
+
+      assert {:ok, user} = Nudity.show(user, true)
+      assert Nudity.shown?(Accounts.get_user!(user.id))
       assert DateTime.diff(DateTime.utc_now(), user.adult_confirmed_at) in 0..60
 
-      # an account that was never confirmed, made before there was a box, gets its date when it is asked for again
-      old = user_fixture(%{email_verified_at: nil, email_verification_token: Base.url_encode64("not used yet")})
-      assert old.adult_confirmed_at == nil
-      assert {:ok, _, _} = Accounts.register_user(%{attrs | "email" => old.email} |> Map.put("adult", "true"))
-      assert Accounts.get_user!(old.id).adult_confirmed_at
+      # back on: nothing is shown, and the date stays
+      assert {:ok, user} = Nudity.hide(user)
+      refute Nudity.shown?(Accounts.get_user!(user.id))
+      assert user.adult_confirmed_at
+      # (a date alone, from the sign-up form that used to ask, shows nothing)
+      refute Nudity.shown?(%{user | show_nudity: false}) or Nudity.shown?(%{user | show_nudity: true, adult_confirmed_at: nil})
     end
   end
 

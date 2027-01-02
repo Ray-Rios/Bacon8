@@ -33,7 +33,8 @@ for the DMCA agent. All the site's addresses: [UPDATING.md](UPDATING.md) §9.
 
 **The owner's steps**, none of them done yet (they can't be done in code): register with NCMEC as an electronic service provider
 (reports are made in their system; the hub records the number); register a DMCA agent with the US
-Copyright Office; publish terms, a privacy page and a "Report" link in the footer; decide the minimum age;
+Copyright Office; publish terms, a privacy page and a "Report" link in the footer; decide the minimum age (nothing asks for it at
+sign-up; whether one is 18 is asked when "No nudity" is turned off, `Bacon8.Accounts.Nudity`);
 sign up for a hash-matching service (Cloudflare's CSAM Scanning Tool, free with Cloudflare in front of the
 site, or Microsoft PhotoDNA) so altered copies are caught too, which exact hashes can't do; and decide
 what to tell the people a report is about, beyond the law's minimum.

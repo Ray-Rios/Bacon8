@@ -1,7 +1,7 @@
 # Real visitor addresses
 
-**Today the hub can't tell visitors apart, and it copes.** `/admin/security` shows Docker's own address for every visitor. Whether to
-change that is the owner's open choice (below); nothing else depends on it.
+**Today the hub can't tell visitors apart, and it copes.** `/admin/security` shows Docker's own address for every visitor. That stays so: the
+owner doesn't want real addresses stored (2027-01-01). Nothing else depends on it.
 
 **Why the address is lost.** Docker Desktop forwards ports from Windows into its VM by proxying each connection, so every visitor
 reaches ingress-nginx from `192.168.65.3`. No setting inside the cluster can recover an address that never arrives.
@@ -20,7 +20,7 @@ because it is everyone), and the security page can't say who did what.
 comes from a private address, which in the cluster means ingress-nginx. The *first* `X-Forwarded-For` entry is never used: anyone can
 write it. Tests: `test/bacon8_web/client_ip_test.exs`.
 
-## The choices (not decided)
+## What else there would be (not wanted)
 
 | | What it takes | What it gives, and costs |
 |---|---|---|

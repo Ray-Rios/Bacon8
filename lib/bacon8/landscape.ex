@@ -91,6 +91,89 @@ defmodule Bacon8.Landscape do
     end
   end
 
+  @doc """
+  The paint and the water of a whole square of `n` x `n` points from `{i0, j0}`: `{paint, water}`, a byte and a little-endian uint16 a point
+  row by row, each nil when there is none (`lay/6` puts them on another ground).
+  """
+  def layers(game, zone, n, {i0, j0} \\ {0, 0}) do
+    squares = squares(game, zone, {i0, j0, n, n}) |> Map.new(&{{&1.tx, &1.tz}, open(&1)})
+    {whole(squares, :p, 1, n, {i0, j0}), whole(squares, :w, 2, n, {i0, j0})}
+  end
+
+  @doc "A ground as it is now: `grid` (`Bacon8.Ground.Files`), how the zone was made, with what was changed of it. Its first point is `{i0, j0}`."
+  def over(%{n: n} = grid, game, zone, {i0, j0} \\ {0, 0}) do
+    squares = squares(game, zone, {i0, j0, n, n}) |> Map.new(&{{&1.tx, &1.tz}, open(&1)})
+
+    case whole(squares, :h, 2, n, {i0, j0}) do
+      nil ->
+        grid
+
+      by ->
+        Bacon8.Ground.Files.build(n, fn j ->
+          Enum.zip_with(Bacon8.Ground.Files.row(grid, j), for(<<v::little-signed-16 <- :binary.part(by, j * n * 2, n * 2)>>, do: v), &(&1 + &2 / 100))
+        end)
+    end
+  end
+
+  defp whole(squares, which, wide, n, {i0, j0}) do
+    if Enum.any?(squares, fn {_, s} -> s[which] end) do
+      none = :binary.copy(<<0>>, @side * wide)
+
+      for j <- j0..(j0 + n - 1) do
+        for tx <- (i0 >>> 6)..((i0 + n - 1) >>> 6) do
+          {a, b} = {max(i0, tx * @side), min(i0 + n, (tx + 1) * @side)}
+          s = squares[{tx, j >>> 6}]
+          if s && s[which], do: :binary.part(s[which], (((j &&& 63) <<< 6) + (a - tx * @side)) * wide, (b - a) * wide), else: :binary.part(none, 0, (b - a) * wide)
+        end
+      end
+      |> IO.iodata_to_binary()
+    end
+  end
+
+  @doc """
+  Lays a whole square's paint and water (`layers/4`) on a zone, in place of what paint and water it had. `heights`: `:keep`, or how far each point
+  is to be from how the zone was made, little-endian signed 16-bit centimetres (nil: none of them). `:ok`.
+  """
+  def lay(game, zone, n, {i0, j0}, paint, water, heights \\ :keep) do
+    locked(game, zone, fn ->
+      rev = revision(game, zone) + 1
+      now = DateTime.utc_now() |> DateTime.truncate(:second)
+      had = squares(game, zone, {i0, j0, n, n}) |> Map.new(&{{&1.tx, &1.tz}, &1})
+
+      for tz <- (j0 >>> 6)..((j0 + n - 1) >>> 6), tx <- (i0 >>> 6)..((i0 + n - 1) >>> 6) do
+        {p, w} = {cut(paint, 1, n, {i0, j0}, tx, tz), cut(water, 2, n, {i0, j0}, tx, tz)}
+        old = had[{tx, tz}]
+        h = if heights == :keep, do: old && old.h, else: cut(heights, 2, n, {i0, j0}, tx, tz)
+
+        # (a square that was something and is nothing now is told too)
+        if p || w || (heights != :keep and h != nil) || (old && (old.p || old.w || (heights != :keep and old.h))) do
+          GamesRepo.insert!(%Tile{game_slug: game, zone: zone, tx: tx, tz: tz, rev: rev, h: h, p: p, w: w, inserted_at: now, updated_at: now},
+            on_conflict: {:replace, [:rev, :h, :p, :w, :updated_at]}, conflict_target: [:game_slug, :zone, :tx, :tz])
+        end
+      end
+
+      :ok
+    end)
+  end
+
+  # one square of it, packed, or nil when nothing is there
+  defp cut(nil, _, _, _, _, _), do: nil
+
+  defp cut(bin, wide, n, {i0, j0}, tx, tz) do
+    {x, z} = {tx * @side, tz * @side}
+    {a, b} = {max(i0, x), min(i0 + n, x + @side)}
+
+    for j <- z..(z + @side - 1) do
+      if j < j0 or j >= j0 + n do
+        :binary.copy(<<0>>, @side * wide)
+      else
+        [:binary.copy(<<0>>, (a - x) * wide), :binary.part(bin, ((j - j0) * n + (a - i0)) * wide, (b - a) * wide), :binary.copy(<<0>>, (x + @side - b) * wide)]
+      end
+    end
+    |> IO.iodata_to_binary()
+    |> packed()
+  end
+
   defp s16(bin, at) do
     <<v::little-signed-16>> = :binary.part(bin, at * 2, 2)
     v

@@ -1,0 +1,815 @@
+{
+  "Version": "20270100",
+  "Thumbnail": {
+    "ProjectThumbnail": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCACHAPADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooor3TyQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/2Q=="
+  },
+  "TerrainBase": {
+    "MaxPreviewTextureSize": 4096,
+    "GlobalWorldSeed": 0,
+    "Seed": 0,
+    "TerrainScale": {
+      "X": 4096,
+      "Y": 4096
+    },
+    "TerrainWidth": 4096,
+    "TerrainHeight": 4096,
+    "Precision": "Meter_1",
+    "ProceduralWorldScale": 1.0,
+    "ScaleTexturesWithWorld": false,
+    "ScaleObjectsWithWorld": false,
+    "IsStandardVersion": false,
+    "IsCommunityVersion": false,
+    "SeamlessX": false,
+    "SeamlessXBlendSize": 1.0,
+    "SeamlessOperationX": "Average",
+    "SeamlessZ": false,
+    "SeamlessZBlendSize": 1.0,
+    "SeamlessOperationZ": "Average",
+    "BaseShape": {
+      "$type": "BaseShapeClassic",
+      "Seed": 0,
+      "Strength": 1.0,
+      "StartLevel": 2,
+      "NoiseHeight": {
+        "Min": 0.0,
+        "Max": 250.0
+      },
+      "OffsetX": 0.0,
+      "OffsetZ": 0.0,
+      "AnchorX": 0.0,
+      "AnchorZ": 0.0,
+      "Rotation": 0.0
+    },
+    "BaseShapeSeed": 126672903,
+    "Cutoff": {
+      "Min": 0.0,
+      "Max": 0.0
+    },
+    "GeneralStrength": 0.0,
+    "OffsetX": 0.0,
+    "OffsetZ": 0.0,
+    "LevelStep": {
+      "Active": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "Levels": [
+        0.0,
+        100.0,
+        35.31585,
+        52.8926,
+        63.878082,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "HighDetailAreaMode": "None",
+    "HighDetailCameraScale": {
+      "X": 1.0,
+      "Y": 1.0
+    },
+    "HighDetailPosition": {
+      "X": 512.0,
+      "Y": 512.0
+    },
+    "HighDetailScale": {
+      "X": 1024.0,
+      "Y": 1024.0
+    },
+    "MaxPreviewPrecision": "Precision_4096",
+    "ShowOutline": false,
+    "PreviewPrecision": 0,
+    "HighDetailAreaObject": {
+      "Area": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 1024.0,
+        "Height": 1024.0
+      },
+      "Position": {
+        "X": 512.0,
+        "Y": 512.0
+      },
+      "Scale": {
+        "X": 1024.0,
+        "Y": 1024.0
+      },
+      "Rotation": 0.0,
+      "Blending": 1.0,
+      "BlendSize": 0.0,
+      "BlendRoundness": 0.0,
+      "ShowRotation": true,
+      "RotationEnabled": false,
+      "XYScalingEnabled": true,
+      "RelativeEditing": false,
+      "EditingEnabled": false
+    },
+    "HighDetailArea": {
+      "X": 512.0,
+      "Y": 512.0,
+      "Width": 1024.0,
+      "Height": 1024.0
+    },
+    "PreviewPadding": 0,
+    "TestPadding": 0,
+    "MaxPadding": 1024,
+    "ExportAlignment": 64,
+    "FixSeams": true,
+    "OnlyOneArea": false,
+    "Symmetry": false,
+    "StepCount": 10,
+    "PreviewEnabled": false
+  },
+  "BiomeSettings": {
+    "HandleGenerator": {
+      "HandleIndex": 178
+    },
+    "Biomes": {
+      "Items": [
+        {
+          "$type": "Biome",
+          "Distribution": {
+            "RootDistribution": {
+              "$type": "biomedistribution",
+              "internalList": [],
+              "Value": 1.0,
+              "Handle": 7,
+              "Operation": "Multiply",
+              "Enabled": true,
+              "ClampResult": false,
+              "Effects": {
+                "Items": [],
+                "Handle": 8,
+                "Enabled": true,
+                "Name": "Effects"
+              },
+              "BlendValue": 1.0
+            }
+          },
+          "Name": "Global",
+          "Handle": 6,
+          "Enabled": true,
+          "Filters": {
+            "Items": [],
+            "Handle": 9,
+            "Enabled": true,
+            "Name": "Filters"
+          },
+          "TextureProperties": {
+            "Items": [
+              {
+                "$type": "TextureProperties",
+                "Settings": {
+                  "Color": "969696FF",
+                  "Metalness": 0.0,
+                  "Roughness": 1.0,
+                  "UseSatelliteImage": true,
+                  "EnableEmission": false,
+                  "EmissionStrength": 1.0,
+                  "TextureType": "None",
+                  "Saturation": 1.0,
+                  "Contrast": 1.0,
+                  "Brightness": 1.0,
+                  "NormalStrength": 1.0,
+                  "FlipNormalY": false,
+                  "IsGloss": false,
+                  "TileSize": 1.0,
+                  "TileRotation": 0.0,
+                  "TileOffset": {
+                    "X": 0.0,
+                    "Y": 0.0
+                  },
+                  "TriplanarProjection": false,
+                  "StochasticDistribution": false,
+                  "HeightBlending": false,
+                  "HeightBlendingSmoothness": 0.1,
+                  "DisplacementEnabled": true,
+                  "HeightScale": 0.1,
+                  "GradientEnabled": false,
+                  "GradientStrength": 1.0,
+                  "InvertGradient": false,
+                  "GradientSaturation": 1.0,
+                  "GradientContrast": 1.0,
+                  "GradientBrightness": 1.0,
+                  "MaxWorkingTextures": 0
+                },
+                "Distribution": {
+                  "RootDistribution": {
+                    "$type": "biomedistribution",
+                    "internalList": [],
+                    "Value": 1.0,
+                    "Handle": 23,
+                    "Operation": "Multiply",
+                    "Enabled": true,
+                    "ClampResult": false,
+                    "Effects": {
+                      "Items": [],
+                      "Handle": 24,
+                      "Enabled": true,
+                      "Name": "Effects"
+                    },
+                    "BlendValue": 1.0
+                  }
+                },
+                "Enabled": true,
+                "Handle": 22,
+                "Name": "Color"
+              }
+            ],
+            "Handle": 10,
+            "Enabled": true,
+            "Name": "Materials"
+          },
+          "ObjectProperties": {
+            "Items": [],
+            "Handle": 11,
+            "Enabled": true,
+            "Name": "Objects"
+          },
+          "SimulationProperties": {
+            "Items": [],
+            "Handle": 12,
+            "Enabled": true,
+            "Name": "Simulations"
+          },
+          "PreviewColor": "7016CEFF",
+          "OverwriteObjects": true,
+          "OverwriteFilters": true,
+          "FilterBlending": 0.0,
+          "GlobalObjectScale": 1.0
+        }
+      ],
+      "Handle": 0,
+      "Enabled": true,
+      "Name": "Biomes"
+    },
+    "BiomeLayers": {
+      "Area": {
+        "$type": "WorldCreator3.Settings.ContainerElementArea`1+MoveableFolderArea[[WorldCreator3.Settings.BaseTerrainLayer, WorldCreator3.Core]]",
+        "Area": {
+          "X": -3.4028235e+38,
+          "Y": -3.4028235e+38,
+          "Width": 0.0,
+          "Height": 0.0
+        },
+        "RotationEnabled": true,
+        "XYScalingEnabled": false,
+        "RelativeEditing": false,
+        "EditingEnabled": true
+      },
+      "Items": [],
+      "Handle": 1,
+      "Enabled": true,
+      "Name": "Biome Paint Layers"
+    },
+    "TerrainLayers": {
+      "Area": {
+        "$type": "WorldCreator3.Settings.ContainerElementArea`1+MoveableFolderArea[[WorldCreator3.Settings.BaseTerrainLayer, WorldCreator3.Core]]",
+        "Area": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Width": 4096.0,
+          "Height": 4096.0
+        },
+        "RotationEnabled": true,
+        "XYScalingEnabled": false,
+        "RelativeEditing": false,
+        "EditingEnabled": true
+      },
+      "Items": [
+        {
+          "$type": "TerrainLayerSculpt",
+          "Resolution": "Resolution_1024",
+          "Data": "@@HEIGHTS@@",
+          "Enabled": true,
+          "Created": false,
+          "Name": "@@NAME@@",
+          "RotateImage": false,
+          "UsesColorMap": false,
+          "UsesHeightMap": true,
+          "IsModel": false,
+          "Handle": 67,
+          "Operation": "Overwrite",
+          "InterpolationMode": "CatmullRom",
+          "HeightOffset": 0.0,
+          "HeightScale": 1.0,
+          "HeightBlending": 1.0,
+          "SnapToLevelStep": false,
+          "MultipleSteps": false,
+          "LevelStep": 10,
+          "LevelSteps": {
+            "Active": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "Levels": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              100.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "Area": {
+            "$type": "TerrainLayerArea",
+            "Area": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Width": 4096.0,
+              "Height": 4096.0
+            },
+            "Position": {
+              "X": 2048.0,
+              "Y": 2048.0
+            },
+            "Scale": {
+              "X": 4096.0,
+              "Y": 4096.0
+            },
+            "Rotation": 0.0,
+            "Blending": 1.0,
+            "BlendSize": 0.0,
+            "BlendRoundness": 0.0,
+            "ShowRotation": true,
+            "RotationEnabled": true,
+            "XYScalingEnabled": false,
+            "RelativeEditing": false,
+            "EditingEnabled": true
+          }
+        }
+      ],
+      "Handle": 2,
+      "Enabled": true,
+      "Name": "Shape Layers"
+    },
+    "MaskLayers": {
+      "Area": {
+        "$type": "WorldCreator3.Settings.ContainerElementArea`1+MoveableFolderArea[[WorldCreator3.Generating.MaskLayer, WorldCreator3.Core]]",
+        "Area": {
+          "X": -3.4028235e+38,
+          "Y": -3.4028235e+38,
+          "Width": 0.0,
+          "Height": 0.0
+        },
+        "RotationEnabled": true,
+        "XYScalingEnabled": false,
+        "RelativeEditing": false,
+        "EditingEnabled": true
+      },
+      "Items": [],
+      "Handle": 3,
+      "Enabled": true,
+      "Name": "Mask Layers"
+    },
+    "HoleLayers": {
+      "Area": {
+        "$type": "WorldCreator3.Settings.ContainerElementArea`1+MoveableFolderArea[[WorldCreator3.Generating.MaskLayer, WorldCreator3.Core]]",
+        "Area": {
+          "X": -3.4028235e+38,
+          "Y": -3.4028235e+38,
+          "Width": 0.0,
+          "Height": 0.0
+        },
+        "RotationEnabled": true,
+        "XYScalingEnabled": false,
+        "RelativeEditing": false,
+        "EditingEnabled": true
+      },
+      "Items": [],
+      "Handle": 41,
+      "Enabled": true,
+      "Name": "Hole Layers"
+    },
+    "SimulationLayers": {
+      "Area": {
+        "$type": "WorldCreator3.Settings.ContainerElementArea`1+MoveableFolderArea[[WorldCreator3.Generating.SimulationLayer, WorldCreator3.Core]]",
+        "Area": {
+          "X": -3.4028235e+38,
+          "Y": -3.4028235e+38,
+          "Width": 0.0,
+          "Height": 0.0
+        },
+        "RotationEnabled": true,
+        "XYScalingEnabled": false,
+        "RelativeEditing": false,
+        "EditingEnabled": true
+      },
+      "Items": [],
+      "Handle": 4,
+      "Enabled": true,
+      "Name": "Simulation Layers"
+    },
+    "Objects": {
+      "Area": {
+        "$type": "ContainerElementArea`1.WorldCreator3.Settings.ContainerElementArea`1+MoveableFolderArea[[WorldCreator3.Generating.SceneObject, WorldCreator3.Core]]",
+        "Area": {
+          "X": -3.4028235e+38,
+          "Y": -3.4028235e+38,
+          "Width": 0.0,
+          "Height": 0.0
+        },
+        "RotationEnabled": true,
+        "XYScalingEnabled": false,
+        "RelativeEditing": false,
+        "EditingEnabled": true
+      },
+      "Items": [],
+      "Handle": 5,
+      "Enabled": true,
+      "Name": "Scene"
+    },
+    "TerrainEnabled": true,
+    "BiomeColor": 2.3661633
+  },
+  "Scene": {
+    "SunAngleHorizontal": 0.57,
+    "SunAngleVertical": 0.16,
+    "SunSize": 0.07,
+    "ShadowSoftness": 0.2,
+    "SunStrength": 1.0,
+    "SunDirection": {
+      "X": -0.8764002,
+      "Y": 0.24868989,
+      "Z": 0.4124027
+    },
+    "SkyStrength": 1.0,
+    "EnvironmentMapEnabled": false,
+    "BackgroundStrength": 1.0,
+    "Rotation": 0.0,
+    "EnvironmentLighting": false,
+    "EnvironmentLightingStrength": 1.0,
+    "ProgressiveSpeed": 0.0,
+    "CloudsEnabled": false,
+    "CloudColor": "FFFFFFFF",
+    "CloudQuality": 1.0,
+    "CloudScattering": 0.65,
+    "CloudCoverage": 0.88,
+    "CloudDensity": 2.0,
+    "CloudScale": 0.22,
+    "CloudDetailScale": 0.71,
+    "CloudHeight": 0.16,
+    "CloudHeightOffset": 0.27,
+    "CloudBorder": 0.0,
+    "CloudAtmosphere": 0.0,
+    "CloudAtmosphereHeight": 0.63,
+    "CloudSkylightFactor": 0.0,
+    "CloudWeatherScale": 1.0,
+    "CloudOffsetX": 0.0,
+    "CloudOffsetZ": 0.0,
+    "WaterEnabled": false,
+    "WaterHeight": 0.1,
+    "WaterOffset": 0.08,
+    "WaterClarity": 0.65,
+    "WaterColor": "008B93FF",
+    "WaterFoam": true,
+    "WaterFoamRange": {
+      "Min": 0.0,
+      "Max": 0.15
+    },
+    "WaterFoamColor": "FFFFFFFF",
+    "AtmosphereStrength": 0.5,
+    "AtmosphereScale": 1.0,
+    "AtmosphereHeight": 1.0,
+    "ClampAtmosphereColor": false,
+    "ReferenceObjectEnabled": true,
+    "ReferenceObjectScale": 1.8,
+    "ReferenceObjectPosition": {
+      "X": 0.0,
+      "Y": 0.0
+    },
+    "MaxLightBounces": 3,
+    "RussianRouletteScaling": 1.0,
+    "MaxRenderedObjects": 16777216,
+    "PerformanceTarget": false,
+    "TargetFPS": 30,
+    "PixelDistance": "PixelsPerFrame_1",
+    "DenoiserEnabled": false,
+    "DenoiserQuality": "Fast",
+    "SamplesPerDenoiserStep": 1,
+    "FastSamples": 1,
+    "DenoiserBlending": 1.0,
+    "LimitRendererSamples": false,
+    "Samples": 100,
+    "ScreenshotFormat": {
+      "$type": "ExportInfoPng",
+      "BitDepth": "BitDepth8",
+      "Is16Bit": false,
+      "CompressionLevel": "Default",
+      "Extension": "png"
+    },
+    "TransparentBackground": false,
+    "HDRExport": false,
+    "SoilEnabled": true,
+    "SoilHeight": 0.02,
+    "SoilColor": "969696FF",
+    "GroundPlate": false,
+    "GroundPlateOffset": 0.0,
+    "GroundPlateColor": "969696FF",
+    "MipBias": 0.0,
+    "HeightBlendingSmoothness": 0.1,
+    "DisplacementEnabled": false,
+    "MaxDisplacementDistance": 2.0,
+    "DisplacementQuality": 0.5,
+    "MaxDisplacementBounces": 2,
+    "TextureDisplacementBlending": 0.0,
+    "MainCamera": {
+      "Position": {
+        "X": -0.9243398,
+        "Y": -6.2191825,
+        "Z": 2.362208
+      },
+      "Direction": {
+        "X": 0.31743953,
+        "Y": 0.9444601,
+        "Z": 0.08501371
+      },
+      "UseMainCameraSettings": false,
+      "FieldOfView": 90.0,
+      "LUTEnabled": false,
+      "TonemappingOperator": "ACES_Simple",
+      "AgXPreset": "Neutral",
+      "WhitePoint": 1.0,
+      "LegacyColorOutput": true,
+      "Exposure": 1.0,
+      "Vignette": 0.0,
+      "Brightness": 1.0,
+      "Contrast": 1.0,
+      "Saturation": 1.0,
+      "Sharpen": 0.0,
+      "DofEnabled": false,
+      "FocalDistance": 1000.0,
+      "ApertureRadius": 4.0,
+      "Bloom": false,
+      "BloomStart": 0.0,
+      "BloomStrength": 0.3,
+      "BloomSamples": 50.0,
+      "Width": 1920,
+      "Height": 1080,
+      "AnimationName": "Animation",
+      "SamplesPerFrame": 32,
+      "AnimationLengthMs": 3000,
+      "AnimationFPS": 30,
+      "ShowUI": false,
+      "Handle": 281474976710655,
+      "Enabled": true,
+      "Name": "Main Camera",
+      "Transform": "0,0,0|0,0,0|0,0,0,1|0",
+      "ScalingAllowed": false
+    },
+    "ActiveCamera": 281474976710655
+  },
+  "Seeds": [],
+  "Export": {
+    "ProjectPresets": {
+      "Items": [
+        {
+          "$type": "ExportPreset",
+          "FlipX": false,
+          "FlipY": false,
+          "PreserveFirstSplatLayer": true,
+          "UseProjectPrecision": true,
+          "Precision": "Meter_1",
+          "Position": {
+            "X": 2048.0,
+            "Y": 2048.0
+          },
+          "Scale": {
+            "X": 4096.0,
+            "Y": 4096.0
+          },
+          "Area": {
+            "$type": "TerrainLayerArea",
+            "Area": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Width": 4096.0,
+              "Height": 4096.0
+            },
+            "Position": {
+              "X": 2048.0,
+              "Y": 2048.0
+            },
+            "Scale": {
+              "X": 4096.0,
+              "Y": 4096.0
+            },
+            "Rotation": 0.0,
+            "Blending": 1.0,
+            "BlendSize": 0.0,
+            "BlendRoundness": 0.0,
+            "ShowRotation": true,
+            "RotationEnabled": false,
+            "XYScalingEnabled": false,
+            "RelativeEditing": false,
+            "EditingEnabled": false
+          },
+          "Items": [
+            {
+              "$type": "HeightmapExportPipeline",
+              "Name": "Height Map",
+              "AutoNormalization": true,
+              "MinHeight": -300.0,
+              "MaxHeight": 500.0,
+              "SingleChannel": false,
+              "GameEngine": "Unity",
+              "GameEngineScaling": 0.0,
+              "ExportItemCount": 1,
+              "WritesMesh": false,
+              "UsedDataTypes": "Height",
+              "ExportInfos": [
+                {
+                  "$type": "ExportInfoASC",
+                  "Scaling": 1.0,
+                  "Northing": 0,
+                  "Easting": 200000,
+                  "Extension": "asc"
+                },
+                {
+                  "$type": "ExportInfoBmp",
+                  "Extension": "bmp"
+                },
+                {
+                  "$type": "ExportInfoExr",
+                  "HeightExport": true,
+                  "BitDepth": "Float32",
+                  "Normalize": true,
+                  "UseTrueHeight": true,
+                  "Extension": "exr"
+                },
+                {
+                  "$type": "ExportInfoJpeg",
+                  "Quality": 95,
+                  "Extension": "jpg"
+                },
+                {
+                  "$type": "ExportInfoPng",
+                  "BitDepth": "BitDepth8",
+                  "Is16Bit": false,
+                  "CompressionLevel": "Default",
+                  "Extension": "png"
+                },
+                {
+                  "$type": "ExportInfoR16",
+                  "Extension": "r16"
+                },
+                {
+                  "$type": "ExportInfoRaw",
+                  "BitDepth": "Int16",
+                  "Normalize": true,
+                  "UseTrueHeight": true,
+                  "ByteOrder": "BigEndian",
+                  "Channels": "All",
+                  "Interleaved": true,
+                  "Extension": "raw"
+                },
+                {
+                  "$type": "ExportInfoTarga",
+                  "Compression": false,
+                  "Extension": "tga"
+                },
+                {
+                  "$type": "ExportInfoTiff",
+                  "HeightExport": true,
+                  "BitDepth": "Int8",
+                  "CompressionLevel": "Deflate",
+                  "Normalize": false,
+                  "UseTrueHeight": true,
+                  "Extension": "tif"
+                },
+                {
+                  "$type": "ExportInfoWebP",
+                  "Lossless": true,
+                  "CompressionLevel": "Default",
+                  "Extension": "webp"
+                },
+                {
+                  "$type": "ExportInfoXYZ",
+                  "Scaling": 1.0,
+                  "Northing": 0,
+                  "Easting": 200000,
+                  "Extension": "xyz"
+                }
+              ],
+              "Format": {
+                "$type": "ExportInfoRaw",
+                "BitDepth": "Int16",
+                "Normalize": true,
+                "UseTrueHeight": true,
+                "ByteOrder": "BigEndian",
+                "Channels": "All",
+                "Interleaved": true,
+                "Extension": "raw"
+              },
+              "NamingConvention": "#PROJECT_#TYPE_#WIDTHx#HEIGHT_#X_#Y.#EXT",
+              "SplitValue": 4096,
+              "TileOrder": "TopToBottom",
+              "PartialTileBehaviour": "Clamp",
+              "IncludeBorderPixel": false,
+              "Resample": false,
+              "ResampleValue": 1024,
+              "FlipX": false,
+              "FlipY": false,
+              "Transpose": false,
+              "IsOutputArray": false,
+              "Info": 0.0,
+              "WriterCount": 1,
+              "Handle": 0,
+              "Enabled": true
+            }
+          ],
+          "Handle": 43,
+          "Enabled": true,
+          "Name": "Bacon8"
+        }
+      ],
+      "Handle": 13,
+      "Enabled": true,
+      "Name": "Folder"
+    },
+    "UseCustomExportFolder": false,
+    "CustomExportFolder": "",
+    "UseCustomSyncFolder": false,
+    "CustomSyncFolder": "",
+    "Area": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Width": 1.0,
+      "Height": 1.0
+    }
+  },
+  "ProjectType": "WorkingFileAbsolutePaths",
+  "CameraPosition": {
+    "X": -0.9243398,
+    "Y": -6.2191825,
+    "Z": 2.362208
+  },
+  "CameraDirection": {
+    "X": 0.31743953,
+    "Y": 0.9444601,
+    "Z": 0.08501371
+  }
+}

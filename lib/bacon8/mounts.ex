@@ -41,7 +41,7 @@ defmodule Bacon8.Mounts do
 
   # The farm animals strike as their monsters do (left) and have the monsters' big move (right; tools/content_animals in
   # Bacon World). Reach is from the rider, who sits over the middle: a horse's hooves are 1.5 m ahead of that. None
-  # flies, or strikes as far as a drake's fire.
+  # strikes as far as a drake's fire. The goose and the peacock fly, a little slower than a drake (the owner, 2027-01-01).
   @horse_attacks %{
     "left" => %{move: "hoof", name: "Hoof Strike", dmg: 13, dly: 20, reach: 3.2, arc: 90, targets: 2},
     "right" => %{move: "stampede", name: "Stampede", dmg: 15, dly: 50, reach: 7.0, arc: 70, targets: 5}
@@ -147,7 +147,7 @@ defmodule Bacon8.Mounts do
       unlisted: true,
       games: @bacon_world,
       colors: %{},
-      price_cents: 1000
+      price_cents: 500
     },
     %{
       id: "cow",
@@ -163,7 +163,7 @@ defmodule Bacon8.Mounts do
       unlisted: true,
       games: @bacon_world,
       colors: %{},
-      price_cents: 600
+      price_cents: 500
     },
     %{
       id: "goat",
@@ -203,11 +203,11 @@ defmodule Bacon8.Mounts do
       swims: true,
       attacks: @duck_attacks,
       name: "Giant Duck",
-      summary: "A mallard you can sit on. Swims faster than it runs.",
+      summary: "A mallard you can sit on. In the water it keeps up with the Kraken.",
       scale: 1.5,
       ground_speed: 8.5,
       fly_speed: 0.0,
-      swim_speed: 11.0,
+      swim_speed: 22.0,
       flies: false,
       unlisted: true,
       games: @bacon_world,
@@ -220,16 +220,16 @@ defmodule Bacon8.Mounts do
       swims: true,
       attacks: @goose_attacks,
       name: "Giant Goose",
-      summary: "Everyone gets out of its way. Swims fast.",
+      summary: "Everyone gets out of its way. Flies, and swims fast.",
       scale: 1.45,
       ground_speed: 9.5,
-      fly_speed: 0.0,
+      fly_speed: 15.0,
       swim_speed: 12.0,
-      flies: false,
+      flies: true,
       unlisted: true,
       games: @bacon_world,
       colors: %{},
-      price_cents: 800
+      price_cents: 1000
     },
     %{
       id: "peacock",
@@ -237,11 +237,11 @@ defmodule Bacon8.Mounts do
       swims: false,
       attacks: @peacock_attacks,
       name: "Giant Peacock",
-      summary: "Its tail opens in a fan behind you and holds whatever looks at it.",
+      summary: "Its tail opens in a fan behind you and holds whatever looks at it. Flies.",
       scale: 1.0,
       ground_speed: 10.5,
-      fly_speed: 0.0,
-      flies: false,
+      fly_speed: 15.0,
+      flies: true,
       unlisted: true,
       games: @bacon_world,
       colors: %{},

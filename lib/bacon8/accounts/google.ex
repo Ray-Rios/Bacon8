@@ -169,16 +169,13 @@ defmodule Bacon8.Accounts.Google do
   end
 
   @doc """
-  Makes the account of a person Google sent for the first time. They chose a name and ticked "I am 18 or older"
-  (`Bacon8.Accounts.register_user/2`). It has no password until they ask for one by mail ("Forgot your password?").
+  Makes the account of a person Google sent for the first time. They chose a name.
+  It has no password until they ask for one by mail ("Forgot your password?").
   """
   def create(who, attrs, opts \\ []) do
     ip = Keyword.get(opts, :ip_address)
 
     cond do
-      attrs["adult"] not in [true, "true", "on", "1"] ->
-        {:error, "You have to be 18 or older to make an account. Please tick the box to say that you are."}
-
       ip != nil and RateLimit.check_registration_limit(ip) != :ok ->
         {:error, "Too many new accounts from here. Please try again later."}
 

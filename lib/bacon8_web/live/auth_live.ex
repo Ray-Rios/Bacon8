@@ -756,19 +756,6 @@ defmodule Bacon8Web.AuthLive do
                 />
               </div>
 
-              <label :if={@action == :register} for="user_adult" class="flex items-center gap-3 text-white text-sm cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="user[adult]"
-                  id="user_adult"
-                  value="true"
-                  checked={@form_data["adult"] == "true"}
-                  required
-                  class="h-5 w-5 rounded accent-blue-500 cursor-pointer"
-                />
-                I am 18 or older
-              </label>
-
               <!-- Forgot Password Link (only show on login) -->
               <%= if @action == :login do %>
                 <div class="text-right">
