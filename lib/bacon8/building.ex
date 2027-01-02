@@ -307,6 +307,26 @@ defmodule Bacon8.Building do
 
   # ---------------------------------------------------------------------------
 
+  @doc """
+  What stands on ground that landscape mode moved goes up or down with it (`change`: `Bacon8.Landscape.commit/5`, with its `grid`): every
+  piece of the zone's own frame, by what its nearest point went. How many moved.
+  """
+  def settle(game_slug, zone, %{grid: %{cell: cell, x0: x0, z0: z0}, by: by, i0: i0, j0: j0, n: n, m: m}) do
+    {west, north} = {x0 + i0 * cell, z0 + j0 * cell}
+    {east, south} = {west + (n - 1) * cell, north + (m - 1) * cell}
+
+    moved =
+      for p <- GamesRepo.all(from p in Placement, where: p.game_slug == ^game_slug and p.zone == ^zone and is_nil(p.frame) and p.x >= ^west and p.x <= ^east and p.z >= ^north and p.z <= ^south),
+          cm = elem(by, round((p.z - north) / cell) * n + round((p.x - west) / cell)), cm != 0 do
+        {:ok, p2} = p |> Ecto.Changeset.change(y: (p.y || 0.0) + cm / 100) |> GamesRepo.update()
+        changed(p2, {:build_placed, view(p2)})
+      end
+
+    length(moved)
+  end
+
+  def settle(_game_slug, _zone, _change), do: 0
+
   defp changed(%Placement{game_slug: g, zone: z}, msg) do
     ensure_tables()
     :ets.update_counter(@rev_table, {g, z}, 1, {{g, z}, 0})

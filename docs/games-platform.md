@@ -352,6 +352,22 @@ Every game builds with Bacon World's window, keys and catalogue on one hub servi
 - **Tears of Babylon**: `scripts/world/build_mode.gd` (its weapons damage pieces through `BuildMode.hit`). **RaysSpaceSim**:
   `Source/RSS/B8/B8Build*` (RAYSSPACESIM.md §7.2).
 
+### Shared land: one hub service
+Landscape mode (Shift+`, 2027-01-02): admins change the ground of a zone while the game runs. What the tools do is written once, here.
+- **`Bacon8.Landscape`** (`lib/bacon8/landscape.ex`): the ground a game ships is never rewritten. What was changed since lies over it, by game slug and zone, in squares of 64 x 64 points: centimetres up or down
+  (at most 327 m), a byte of paint, and how high water stands (16 bit: metres x 50 + 25,000; 0 is none) a point, deflated. Points are counted from wherever the game's zone counts them and may be below zero. Every change takes the zone's next revision; `pack/3` is the file of the
+  squares newer than one.
+- **The tools**: `landscape/catalogue.ex` (30 of them, the ten kinds of ground, ten biomes, their icons as SVG strokes) and `landscape/tools.ex` (pure functions: a piece of ground in, a piece out). A new tool is an
+  entry in the one and a `run/2` in the other, and every game has it.
+- **Water at any height**: River, Lake and Fill leave water; it never stands over its banks, and a river only runs down. Bacon World draws it and swims in it. Tears of Babylon and RaysSpaceSim have none yet: `Catalogue.payload/1` leaves
+  Fill and Drain out of their windows and calls the other two beds; the water is kept for them all the same (`pack/3` flag 4: a reader that doesn't draw it must still step over its 8,192 bytes).
+- **Undo and redo** go by a player's own last *press* (every dab between the button going down and coming up), and take back only what that press did: what others did there since stays. The last 400 dabs of a zone are kept.
+- **Tables** (games_repo, `20270102000000_create_game_land`, `20270102010000_add_water_to_game_land`): `game_land_tiles`, `game_land_strokes`.
+- **API** (`Bacon8Web.Api.LandscapeController`): `/api/games/:slug/land/tools`, `zones/:zone` (GET `?since=`: the changes, for anybody; POST: one dab, a zone's server with its key for an admin, with the heights round the
+  brush as they are; what is built there moves with it), `undo`, `redo`. Bacon World's land is changed in game (`BaconWorld.Land`), on the same tables.
+- **Limits**, held on the server: admins only, a brush of 2 to 150 m, a line of 600 m, 110,000 points at once.
+- Tests: `test/bacon8/landscape_test.exs`, `test/bacon8_web/controllers/landscape_api_test.exs`, Bacon World's `land_mode_test.exs`.
+
 ### Shared content: one hub service
 Camps, loot, monsters, items and zones as rows the staff edit, for every game.
 - **`Bacon8.GameContent`** (`lib/bacon8/game_content.ex`): a game's definitions, a row each: a game slug, a

@@ -21,6 +21,8 @@ defmodule Bacon8.Building.Tables do
       :ets.new(t, [:named_table, :public, :set, read_concurrency: true, write_concurrency: true])
     end
 
+    # (and what each admin copied of the land: Bacon8.Landscape)
+    Bacon8.Landscape.ensure_clips()
     {:ok, nil}
   end
 end

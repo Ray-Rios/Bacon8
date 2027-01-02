@@ -318,6 +318,13 @@ defmodule Bacon8Web.Router do
     get "/:game_slug/entitlements", Api.GamesController, :list_entitlements
     get "/:game_slug/entitlements/check", Api.GamesController, :check_entitlement
 
+    # The land of every game's zones, changed while they run (2027-01-02: Bacon8.Landscape)
+    get "/:game_slug/land/tools", Api.LandscapeController, :tools
+    get "/:game_slug/land/zones/:zone", Api.LandscapeController, :show
+    post "/:game_slug/land/zones/:zone", Api.LandscapeController, :stroke
+    post "/:game_slug/land/undo", Api.LandscapeController, :undo
+    post "/:game_slug/land/redo", Api.LandscapeController, :redo
+
     # Build mode for the games that build through the hub (2026-11-14: Bacon8.Building)
     get "/:game_slug/build/catalogue", Api.BuildingController, :catalogue
     put "/:game_slug/build/rules/:asset", Api.BuildingController, :set_rule
